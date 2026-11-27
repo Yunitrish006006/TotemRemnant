@@ -1,0 +1,245 @@
+diff --git a/src/e2e/java/dev/totem/observer/e2e/ObserverE2eClient.java b/src/e2e/java/dev/totem/observer/e2e/ObserverE2eClient.java
+index 3446065..84a9db5 100644
+--- a/src/e2e/java/dev/totem/observer/e2e/ObserverE2eClient.java
++++ b/src/e2e/java/dev/totem/observer/e2e/ObserverE2eClient.java
+@@ -34,7 +34,10 @@ public final class ObserverE2eClient implements ClientModInitializer {
+     private static final Class<?> NATIVE_HUD = ObserverNativeHud.class;
+     private static final Class<?> NATIVE_SCREEN_CLIENT = ObserverNativeScreenClient.class;
+ 
+-    private static final int CLIENT_TIMEOUT_TICKS = 20 * 180;
++    // The original fixture budget included8 sidebars. Allow5 seconds per added
++    // ordinary/death case while retaining a bounded timeout and every assertion.
++    private static final int CLIENT_TIMEOUT_TICKS = 20 * (180
++            + 5 * Math.max(0, ObserverRemnantSidebarE2eBridge.caseCount() - 8));
+     private static final int MAX_CONNECTION_ATTEMPTS = 5;
+     private static final int RECONNECT_DELAY_TICKS = 20 * 2;
+     private static final int INITIAL_CONNECTION_DELAY_TICKS = 20 * 10;
+diff --git a/src/e2e/java/dev/totem/observer/e2e/ObserverRemnantSidebarE2eBridge.java b/src/e2e/java/dev/totem/observer/e2e/ObserverRemnantSidebarE2eBridge.java
+index 948354f..dfc935f 100644
+--- a/src/e2e/java/dev/totem/observer/e2e/ObserverRemnantSidebarE2eBridge.java
++++ b/src/e2e/java/dev/totem/observer/e2e/ObserverRemnantSidebarE2eBridge.java
+@@ -24,7 +24,8 @@ import java.util.*;
+ 
+ /** Real target Screens drive the production owner capture/relay, rather than synthetic state packets. */
+ public final class ObserverRemnantSidebarE2eBridge implements ClientModInitializer {
+-    private static final String[] VARIANTS={"inventory","crafting","enchanting","chest"};
++    private static final String[] VARIANTS={"inventory","crafting","enchanting","chest","furnace","smoker","blast_furnace","anvil","stonecutter","smithing","grindstone","loom","cartography","brewing","hopper","merchant"};
++    static int caseCount() { return VARIANTS.length * 2; }
+     private static String role;
+     private static Boolean available;
+     private static int phase;
+@@ -42,7 +43,7 @@ public final class ObserverRemnantSidebarE2eBridge implements ClientModInitializ
+     private static boolean marker(String name){return Files.exists(ObserverE2eCommon.resultsDir().resolve(name));}
+     private static void mark(String name,String text){ObserverE2eCommon.marker(name,text+"\n");}
+     private static void tick(Minecraft client) {
+-        if(phase>=8||!marker("observer-native-remnant-death-closed.txt")||!enabled()||client.player==null||client.level==null)return;
++        if(phase>=VARIANTS.length*2||!marker("observer-native-remnant-death-closed.txt")||!enabled()||client.player==null||client.level==null)return;
+         try {if(role.equals("target"))target(client);else if(role.equals("observer"))observer(client);}
+         catch(Throwable error){mark("failure-remnant-sidebar.txt",error.toString());throw new AssertionError("Sidebar E2E "+key(),error);}
+     }
+@@ -56,6 +57,18 @@ public final class ObserverRemnantSidebarE2eBridge implements ClientModInitializ
+                 case "inventory"->new InventoryScreen(target);
+                 case "crafting"->new CraftingScreen(new CraftingMenu(99,inv),inv,Component.literal("Sidebar Crafting"));
+                 case "enchanting"->new EnchantmentScreen(new EnchantmentMenu(99,inv),inv,Component.literal("Sidebar Enchanting"));
++                case "furnace"->new FurnaceScreen(new FurnaceMenu(99,inv),inv,Component.literal("Sidebar furnace"));
++                case "smoker"->new SmokerScreen(new SmokerMenu(99,inv),inv,Component.literal("Sidebar smoker"));
++                case "blast_furnace"->new BlastFurnaceScreen(new BlastFurnaceMenu(99,inv),inv,Component.literal("Sidebar blast_furnace"));
++                case "anvil"->new AnvilScreen(new AnvilMenu(99,inv),inv,Component.literal("Sidebar anvil"));
++                case "stonecutter"->new StonecutterScreen(new StonecutterMenu(99,inv),inv,Component.literal("Sidebar stonecutter"));
++                case "smithing"->new SmithingScreen(new SmithingMenu(99,inv),inv,Component.literal("Sidebar smithing"));
++                case "grindstone"->new GrindstoneScreen(new GrindstoneMenu(99,inv),inv,Component.literal("Sidebar grindstone"));
++                case "loom"->new LoomScreen(new LoomMenu(99,inv),inv,Component.literal("Sidebar loom"));
++                case "cartography"->new CartographyTableScreen(new CartographyTableMenu(99,inv),inv,Component.literal("Sidebar cartography"));
++                case "brewing"->new BrewingStandScreen(new BrewingStandMenu(99,inv),inv,Component.literal("Sidebar brewing"));
++                case "hopper"->new HopperScreen(new HopperMenu(99,inv),inv,Component.literal("Sidebar hopper"));
++                case "merchant"->new MerchantScreen(new MerchantMenu(99,inv),inv,Component.literal("Sidebar merchant"));
+                 default->new ContainerScreen(ChestMenu.threeRows(99,inv),inv,Component.literal("Sidebar Chest"));
+             };
+             ((BackpackPanelMenuAccess)source.getMenu()).totem$selectBackpackSlot(40);
+@@ -117,8 +130,8 @@ public final class ObserverRemnantSidebarE2eBridge implements ClientModInitializ
+         }
+         if(saved&&!ObserverOwnedScreenCoordinator.isActive("remnant_sidebar",variant,1)&&client.gui.screen()==null) {
+             mark("observer-sidebar-"+key()+"-closed.txt","Target close ended native owner view");phase++;saved=false;screenshotRequested=false;
+-            if(phase==8) {
+-                mark("observer-native-remnant-backpack-closed.txt","Backpack variants and all8 real-capture sidebar variants passed");
++            if(phase==VARIANTS.length*2) {
++                mark("observer-native-remnant-backpack-closed.txt","Backpack variants and all32 real-capture sidebar variants passed");
+                 var field=ObserverE2eClient.class.getDeclaredField("observerStopRequested");field.setAccessible(true);field.setBoolean(null,false);
+             }
+         }
+diff --git a/src/main/java/dev/totem/observer/client/ObserverBrewingScreenClient.java b/src/main/java/dev/totem/observer/client/ObserverBrewingScreenClient.java
+index c21a335..b0ef9e5 100644
+--- a/src/main/java/dev/totem/observer/client/ObserverBrewingScreenClient.java
++++ b/src/main/java/dev/totem/observer/client/ObserverBrewingScreenClient.java
+@@ -155,6 +155,7 @@ public final class ObserverBrewingScreenClient {
+     private static void tickTarget(Minecraft minecraft) {
+         boolean supported = ObserverNativeClient.targetSupportsScreen(ObserverBrewingScreenPayloads.CAPABILITY);
+         Screen screen = minecraft.gui.screen();
++        if (ObserverOwnedScreenTransportClient.ownsTargetScreen(screen)) { closeTarget(supported); return; }
+         if (!supported || !(screen instanceof BrewingStandScreen brewingScreen)) {
+             closeTarget(supported);
+             return;
+@@ -196,7 +197,7 @@ public final class ObserverBrewingScreenClient {
+ 
+     private static List<ObserverNativeScreenPayloads.SlotState> captureSlots(AbstractContainerMenu menu) {
+         List<ObserverNativeScreenPayloads.SlotState> slots = new ArrayList<>();
+-        int limit = Math.min(menu.slots.size(), ObserverNativeScreenPayloads.MAX_SLOTS);
++        int limit = Math.min(ObserverVanillaSlotBoundary.count(menu), ObserverNativeScreenPayloads.MAX_SLOTS);
+         for (int i = 0; i < limit; i++) {
+             Slot slot = menu.slots.get(i);
+             ItemStack stack = slot.getItem();
+diff --git a/src/main/java/dev/totem/observer/client/ObserverCartographyScreenClient.java b/src/main/java/dev/totem/observer/client/ObserverCartographyScreenClient.java
+index 84b96a3..b847f9e 100644
+--- a/src/main/java/dev/totem/observer/client/ObserverCartographyScreenClient.java
++++ b/src/main/java/dev/totem/observer/client/ObserverCartographyScreenClient.java
+@@ -61,6 +61,7 @@ public final class ObserverCartographyScreenClient {
+     private static void tickTarget(Minecraft minecraft) {
+         boolean supported = ObserverNativeClient.targetSupportsScreen(ObserverCartographyScreenPayloads.CAPABILITY);
+         Screen current = minecraft.gui.screen();
++        if (ObserverOwnedScreenTransportClient.ownsTargetScreen(current)) { closeTarget(supported); return; }
+         if (!supported || !(current instanceof CartographyTableScreen screen)) {
+             closeTarget(supported);
+             return;
+@@ -110,7 +111,7 @@ public final class ObserverCartographyScreenClient {
+ 
+     private static List<ObserverNativeScreenPayloads.SlotState> captureSlots(CartographyTableMenu menu) {
+         List<ObserverNativeScreenPayloads.SlotState> slots = new ArrayList<>();
+-        int limit = Math.min(menu.slots.size(), ObserverNativeScreenPayloads.MAX_SLOTS);
++        int limit = Math.min(ObserverVanillaSlotBoundary.count(menu), ObserverNativeScreenPayloads.MAX_SLOTS);
+         for (int i = 0; i < limit; i++) {
+             Slot slot = menu.slots.get(i);
+             ItemStack stack = slot.getItem();
+diff --git a/src/main/java/dev/totem/observer/client/ObserverGrindstoneScreenClient.java b/src/main/java/dev/totem/observer/client/ObserverGrindstoneScreenClient.java
+index 2facdc7..104438a 100644
+--- a/src/main/java/dev/totem/observer/client/ObserverGrindstoneScreenClient.java
++++ b/src/main/java/dev/totem/observer/client/ObserverGrindstoneScreenClient.java
+@@ -136,6 +136,7 @@ public final class ObserverGrindstoneScreenClient {
+     private static void tickTarget(Minecraft minecraft) {
+         boolean supported = ObserverNativeClient.targetSupportsScreen(ObserverGrindstoneScreenPayloads.CAPABILITY);
+         Screen screen = minecraft.gui.screen();
++        if (ObserverOwnedScreenTransportClient.ownsTargetScreen(screen)) { closeTarget(supported); return; }
+         if (!supported || !(screen instanceof GrindstoneScreen grindstoneScreen)) {
+             closeTarget(supported);
+             return;
+@@ -172,7 +173,7 @@ public final class ObserverGrindstoneScreenClient {
+ 
+     private static List<ObserverNativeScreenPayloads.SlotState> captureSlots(AbstractContainerMenu menu) {
+         List<ObserverNativeScreenPayloads.SlotState> slots = new ArrayList<>();
+-        int limit = Math.min(menu.slots.size(), ObserverNativeScreenPayloads.MAX_SLOTS);
++        int limit = Math.min(ObserverVanillaSlotBoundary.count(menu), ObserverNativeScreenPayloads.MAX_SLOTS);
+         for (int i = 0; i < limit; i++) {
+             Slot slot = menu.slots.get(i);
+             ItemStack stack = slot.getItem();
+diff --git a/src/main/java/dev/totem/observer/client/ObserverLoomScreenClient.java b/src/main/java/dev/totem/observer/client/ObserverLoomScreenClient.java
+index 908eedc..29bed9f 100644
+--- a/src/main/java/dev/totem/observer/client/ObserverLoomScreenClient.java
++++ b/src/main/java/dev/totem/observer/client/ObserverLoomScreenClient.java
+@@ -92,6 +92,7 @@ public final class ObserverLoomScreenClient {
+     private static void tickTarget(Minecraft minecraft) {
+         boolean supported = ObserverNativeClient.targetSupportsScreen(ObserverLoomScreenPayloads.CAPABILITY);
+         Screen current = minecraft.gui.screen();
++        if (ObserverOwnedScreenTransportClient.ownsTargetScreen(current)) { closeTarget(supported); return; }
+         if (!supported || !(current instanceof LoomScreen screen)) {
+             closeTarget(supported);
+             return;
+@@ -144,7 +145,7 @@ public final class ObserverLoomScreenClient {
+ 
+     private static List<ObserverNativeScreenPayloads.SlotState> captureSlots(LoomMenu menu) {
+         List<ObserverNativeScreenPayloads.SlotState> slots = new ArrayList<>();
+-        int limit = Math.min(menu.slots.size(), ObserverNativeScreenPayloads.MAX_SLOTS);
++        int limit = Math.min(ObserverVanillaSlotBoundary.count(menu), ObserverNativeScreenPayloads.MAX_SLOTS);
+         for (int i = 0; i < limit; i++) {
+             Slot slot = menu.slots.get(i);
+             ItemStack stack = slot.getItem();
+diff --git a/src/main/java/dev/totem/observer/client/ObserverNativeAnvilScreenClient.java b/src/main/java/dev/totem/observer/client/ObserverNativeAnvilScreenClient.java
+index bed00bd..d1c4a9b 100644
+--- a/src/main/java/dev/totem/observer/client/ObserverNativeAnvilScreenClient.java
++++ b/src/main/java/dev/totem/observer/client/ObserverNativeAnvilScreenClient.java
+@@ -86,6 +86,7 @@ public final class ObserverNativeAnvilScreenClient {
+     private static void tickTarget(Minecraft minecraft) {
+         boolean supported = ObserverNativeClient.targetSupportsScreen(ObserverNativeScreenPayloads.CAPABILITY_ANVIL);
+         Screen screen = minecraft.gui.screen();
++        if (ObserverOwnedScreenTransportClient.ownsTargetScreen(screen)) { closeTarget(supported); return; }
+         if (!supported || !(screen instanceof AnvilScreen anvilScreen)) {
+             closeTarget(supported);
+             return;
+@@ -130,7 +131,7 @@ public final class ObserverNativeAnvilScreenClient {
+ 
+     private static List<ObserverNativeScreenPayloads.SlotState> captureSlots(AnvilMenu menu) {
+         List<ObserverNativeScreenPayloads.SlotState> slots = new ArrayList<>();
+-        int limit = Math.min(menu.slots.size(), ObserverNativeScreenPayloads.MAX_SLOTS);
++        int limit = Math.min(ObserverVanillaSlotBoundary.count(menu), ObserverNativeScreenPayloads.MAX_SLOTS);
+         for (int i = 0; i < limit; i++) {
+             Slot slot = menu.slots.get(i);
+             ItemStack stack = slot.getItem();
+diff --git a/src/main/java/dev/totem/observer/client/ObserverNativeMerchantScreenClient.java b/src/main/java/dev/totem/observer/client/ObserverNativeMerchantScreenClient.java
+index 3da9793..faeeb97 100644
+--- a/src/main/java/dev/totem/observer/client/ObserverNativeMerchantScreenClient.java
++++ b/src/main/java/dev/totem/observer/client/ObserverNativeMerchantScreenClient.java
+@@ -99,6 +99,7 @@ public final class ObserverNativeMerchantScreenClient {
+     private static void tickTarget(Minecraft minecraft) {
+         boolean supported = ObserverNativeClient.targetSupportsScreen(ObserverNativeScreenPayloads.CAPABILITY_MERCHANT);
+         Screen screen = minecraft.gui.screen();
++        if (ObserverOwnedScreenTransportClient.ownsTargetScreen(screen)) { closeTarget(supported); return; }
+         if (!supported || !(screen instanceof MerchantScreen merchantScreen)) {
+             closeTarget(supported);
+             return;
+diff --git a/src/main/java/dev/totem/observer/client/ObserverSmithingScreenClient.java b/src/main/java/dev/totem/observer/client/ObserverSmithingScreenClient.java
+index 723df3f..baa2b12 100644
+--- a/src/main/java/dev/totem/observer/client/ObserverSmithingScreenClient.java
++++ b/src/main/java/dev/totem/observer/client/ObserverSmithingScreenClient.java
+@@ -170,6 +170,7 @@ public final class ObserverSmithingScreenClient {
+     private static void tickTarget(Minecraft minecraft) {
+         boolean supported = ObserverNativeClient.targetSupportsScreen(ObserverSmithingScreenPayloads.CAPABILITY);
+         Screen screen = minecraft.gui.screen();
++        if (ObserverOwnedScreenTransportClient.ownsTargetScreen(screen)) { closeTarget(supported); return; }
+         if (!supported || !(screen instanceof SmithingScreen smithingScreen)) {
+             closeTarget(supported);
+             return;
+@@ -204,7 +205,7 @@ public final class ObserverSmithingScreenClient {
+ 
+     private static List<ObserverNativeScreenPayloads.SlotState> captureSlots(AbstractContainerMenu menu) {
+         List<ObserverNativeScreenPayloads.SlotState> slots = new ArrayList<>();
+-        int limit = Math.min(menu.slots.size(), ObserverNativeScreenPayloads.MAX_SLOTS);
++        int limit = Math.min(ObserverVanillaSlotBoundary.count(menu), ObserverNativeScreenPayloads.MAX_SLOTS);
+         for (int i = 0; i < limit; i++) {
+             Slot slot = menu.slots.get(i);
+             ItemStack stack = slot.getItem();
+diff --git a/src/main/java/dev/totem/observer/client/ObserverStonecutterScreenClient.java b/src/main/java/dev/totem/observer/client/ObserverStonecutterScreenClient.java
+index da42d4c..73c5b72 100644
+--- a/src/main/java/dev/totem/observer/client/ObserverStonecutterScreenClient.java
++++ b/src/main/java/dev/totem/observer/client/ObserverStonecutterScreenClient.java
+@@ -71,6 +71,7 @@ public final class ObserverStonecutterScreenClient {
+     private static void tickTarget(Minecraft minecraft) {
+         boolean supported = ObserverNativeClient.targetSupportsScreen(ObserverStonecutterScreenPayloads.CAPABILITY);
+         Screen screen = minecraft.gui.screen();
++        if (ObserverOwnedScreenTransportClient.ownsTargetScreen(screen)) { closeTarget(supported); return; }
+         if (!supported || !(screen instanceof StonecutterScreen stonecutterScreen)) {
+             closeTarget(supported);
+             return;
+@@ -130,7 +131,7 @@ public final class ObserverStonecutterScreenClient {
+ 
+     private static List<ObserverNativeScreenPayloads.SlotState> captureSlots(StonecutterMenu menu) {
+         List<ObserverNativeScreenPayloads.SlotState> slots = new ArrayList<>();
+-        int limit = Math.min(menu.slots.size(), ObserverNativeScreenPayloads.MAX_SLOTS);
++        int limit = Math.min(ObserverVanillaSlotBoundary.count(menu), ObserverNativeScreenPayloads.MAX_SLOTS);
+         for (int i = 0; i < limit; i++) {
+             Slot slot = menu.slots.get(i);
+             ItemStack stack = slot.getItem();
+diff --git a/src/main/java/dev/totem/observer/client/ObserverVanillaSlotBoundary.java b/src/main/java/dev/totem/observer/client/ObserverVanillaSlotBoundary.java
+index abb6835..9ce3961 100644
+--- a/src/main/java/dev/totem/observer/client/ObserverVanillaSlotBoundary.java
++++ b/src/main/java/dev/totem/observer/client/ObserverVanillaSlotBoundary.java
+@@ -8,6 +8,12 @@ public final class ObserverVanillaSlotBoundary {
+         if(menu.getClass()==InventoryMenu.class || menu.getClass()==CraftingMenu.class) nativeCount=46;
+         else if(menu.getClass()==EnchantmentMenu.class) nativeCount=38;
+         else if(menu.getClass()==ChestMenu.class) nativeCount=((ChestMenu)menu).getRowCount()*9+36;
++        else if(menu.getClass()==FurnaceMenu.class || menu.getClass()==SmokerMenu.class || menu.getClass()==BlastFurnaceMenu.class
++                || menu.getClass()==AnvilMenu.class || menu.getClass()==GrindstoneMenu.class
++                || menu.getClass()==CartographyTableMenu.class || menu.getClass()==MerchantMenu.class) nativeCount=39;
++        else if(menu.getClass()==StonecutterMenu.class) nativeCount=38;
++        else if(menu.getClass()==SmithingMenu.class || menu.getClass()==LoomMenu.class) nativeCount=40;
++        else if(menu.getClass()==BrewingStandMenu.class || menu.getClass()==HopperMenu.class) nativeCount=41;
+         return Math.min(nativeCount,menu.slots.size());
+     }
+ }

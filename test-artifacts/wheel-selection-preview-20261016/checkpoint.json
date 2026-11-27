@@ -1,0 +1,49 @@
+{
+  "status": "needs_bounded_continuation",
+  "task": "Backpack wheel selection tooltip icons/highlight",
+  "task_id": "0e116033-5204-44fd-b7b8-2dc134493454",
+  "repo": "/home/thomas/workspace/TotemRemnant",
+  "branch": "fix/backpack-wheel-selection-tooltip",
+  "head": "917cc27ef8023b8b144ae91139ec95958090a33c",
+  "files": {
+    "src/client/java/dev/totem/remnant/client/TotemRemnantClient.java": "dca93174fa3a5780b8fddb69a35d1ac27ba8edc25697b4e82c5be8f90dc7fe62",
+    "src/gametest/java/dev/totem/remnant/client/BackpackBundleClientGameTest.java": "90e575c002f1c5ff9e7c3ebccd5f3f04346d594973ab0bafdb356e5b926b76ef",
+    "src/main/java/dev/totem/remnant/item/TieredBackpackItem.java": "4750486642e8cdade02a6ff1c5e8040d442a9e0ca81563c8bdd5388372882a8b",
+    "src/client/java/dev/totem/remnant/client/ClientBackpackTooltip.java": "bb83a35462613a8a759ebe7a4a46b1ee37596a078ed7832943c503f377dc19db",
+    "src/main/java/dev/totem/remnant/item/BackpackTooltip.java": "c6ce4f170958a38efb820dadafbfad9984ce326c4ac12128fb74154072d90467"
+  },
+  "build_session": null,
+  "review": "Independent code + English/Traditional Chinese visuals passed; no remaining code blocker. Full acceptance conditional on scoped E2E.",
+  "validation": [
+    "PASS test/assemble/compileGametestJava",
+    "PASS83 server GameTests",
+    "First client run showed correct English selection/late page; language reload cleared vanilla hover, test reselects after reload; old failure retained",
+    "PASS production client wheel/withdrawal/late page/stale selection/Observer remote preview and packet guard; English and zh_tw screenshots",
+    "First scoped E2E terminated143 during server startup before any test markers, retained evidence; E2E-only retry pending",
+    "E2E-only retry: startup180s budget exceeded during fresh Gradle compilation before port ready; preserve matching project caches on next retry, fresh worlds/results, all timeouts/assertions unchanged",
+    "Cached scoped3JVM retry passed server startup; target client gameplay stabilization timed out before test markers. No sidebar assertions executed; overall E2E not passed."
+  ],
+  "pending": [
+    "Read local E2E startup view stabilization gate and client logs; address bounded infrastructure startup budget/cache without changing security or assertions.",
+    "Re-run only scoped ownerUI three JVM; retain all passed build/server/client/visual evidence.",
+    "Complete final task evidence and allocation feedback after E2E."
+  ],
+  "scope": "No release/version change. Preserve all old artifacts and original Observer checkout.",
+  "validation_session": null,
+  "production_class_delta": {
+    "changed_including_nested_debug_line_changes": [
+      "dev/totem/remnant/client/TotemRemnantClient.class",
+      "dev/totem/remnant/item/TieredBackpackItem$1.class",
+      "dev/totem/remnant/item/TieredBackpackItem$BackpackTier.class",
+      "dev/totem/remnant/item/TieredBackpackItem.class"
+    ],
+    "added": [
+      "dev/totem/remnant/client/ClientBackpackTooltip.class",
+      "dev/totem/remnant/item/BackpackTooltip.class"
+    ]
+  },
+  "artifact_sha512": "df7c170c3abb836ce74f5ff37453088a7abf6128a9c76c050577568c9ef14c0af0752c5551d4da513f8a45c54792d07b1cbd2c424e71a50633f991c5ef9183dd",
+  "backup": "/home/thomas/workspace/TotemRemnant/test-artifacts/wheel-selection-preview-20261016",
+  "resume_script": "/tmp/remnant-wheel-tooltip-e2e-retry-cached.sh",
+  "tool_call_limit": 80
+}

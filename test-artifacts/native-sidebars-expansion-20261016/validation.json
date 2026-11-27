@@ -1,0 +1,18 @@
+{
+  "findings": [
+    "16 native menu families support ordinary/death sidebars; native slots and quickmove boundaries preserved."
+  ],
+  "decisions": [
+    "No release/version changes. Original dirty Observer checkout preserved; integration changes backed up as patch."
+  ],
+  "validation": [
+    "PASS83 server GameTests plus build/unit tests.",
+    "PASS32 client variants with Observer and without Observer, input/packet suppression, merchant decode/recovery and anvil draft redaction.",
+    "PASS persistence seed/verify separate JVMs.",
+    "PASS scoped three JVM owner UI E2E32 PNGs and all completion markers.",
+    "Independent review passed; source SHA256 manifest verified."
+  ],
+  "pending": [
+    "Full account-v1 E2E admission previously failed1008; separate fixture excluded from scoped UI evidence."
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "findings": [
+    "Wheel selection lacked icon/highlight feedback; now native bundle slot sprites show selected item, count and selected page."
+  ],
+  "decisions": [
+    "No new contents store, packet, protocol, release or version change. Preserve original Observer checkout and all old test artifacts."
+  ],
+  "validation": [
+    "PASS test/assemble/compileGametestJava and83 required server GameTests.",
+    "PASS real production client wheel/withdrawal/sparse later page/stale fallback/remote snapshot and zero-packet Observer assertions.",
+    "PASS independent code review and actual1280x720 English/zh_tw rendered screenshots.",
+    "Source hashes verified; artifact and source patch saved in test-artifacts/wheel-selection-preview-20261016."
+  ],
+  "pending": [
+    "Scoped three JVM E2E did not run cases: startup termination143, fresh-cache server180s timeout, then cached server passed but target gameplay stabilization timed out.",
+    "Local runtime /tmp/remnant-adapters-full-e2e-runtime.sh; runner /tmp/remnant-wheel-tooltip-e2e-retry-cached.sh; logs /tmp/remnant-wheel-tooltip-validation and Observer build/e2e.",
+    "Bounded continuation required near workspace80-tool-call guard; no active validation job remains."
+  ]
+}

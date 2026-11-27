@@ -1,0 +1,154 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Fabric Loom: 1.17.12
+
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :compileClientJava UP-TO-DATE
+> Task :processClientResources UP-TO-DATE
+> Task :jar UP-TO-DATE
+> Task :sourcesJar UP-TO-DATE
+> Task :clientClasses UP-TO-DATE
+> Task :compileTestJava UP-TO-DATE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test UP-TO-DATE
+> Task :processIncludeJars UP-TO-DATE
+> Task :remapJar UP-TO-DATE
+> Task :remapSourcesJar UP-TO-DATE
+> Task :assemble UP-TO-DATE
+
+> Task :compileGametestJava
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/HoveredBackpackSortGameTest.java:21: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/HoveredBackpackSortGameTest.java:39: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/HoveredBackpackSortGameTest.java:57: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/HoveredBackpackSortGameTest.java:72: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/HoveredBackpackSortGameTest.java:90: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/HoveredBackpackSortGameTest.java:111: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackActionsGameTest.java:19: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackActionsGameTest.java:51: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackActionsGameTest.java:76: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackActionsGameTest.java:100: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackPanelInteractionGameTest.java:21: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackPanelInteractionGameTest.java:82: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackPanelInteractionGameTest.java:196: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackPanelInteractionGameTest.java:222: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackPanelInteractionGameTest.java:319: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackPanelInteractionGameTest.java:365: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackPanelInteractionGameTest.java:388: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackItemInteractionGameTest.java:22: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        var p = h.makeMockServerPlayerInLevel();
+                 ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackItemInteractionGameTest.java:48: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        var p = h.makeMockServerPlayerInLevel();
+                 ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackItemInteractionGameTest.java:70: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        var p = h.makeMockServerPlayerInLevel();
+                 ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackItemInteractionGameTest.java:86: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        var p = h.makeMockServerPlayerInLevel();
+                 ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackItemInteractionGameTest.java:120: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        var p = h.makeMockServerPlayerInLevel();
+                 ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackItemInteractionGameTest.java:150: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        var p = h.makeMockServerPlayerInLevel();
+                 ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackWorkstationPanelGameTest.java:25: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackWorkstationPanelGameTest.java:73: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackWorkstationPanelGameTest.java:101: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackWorkstationPanelGameTest.java:147: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackWorkstationPanelGameTest.java:182: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/BackpackWorkstationPanelGameTest.java:217: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/MatchingBackpackSortGameTest.java:22: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/MatchingBackpackSortGameTest.java:44: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/MatchingBackpackSortGameTest.java:62: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/MatchingBackpackSortGameTest.java:89: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/MatchingBackpackSortGameTest.java:111: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/MatchingBackpackSortGameTest.java:140: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/MatchingBackpackSortGameTest.java:170: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/inventory/MatchingBackpackSortGameTest.java:192: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+                          ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/echo/EchoShardCrystallizationGameTest.java:31: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/echo/EchoShardCrystallizationGameTest.java:65: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/manual/RemnantManualGameTest.java:15: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+/home/thomas/workspace/TotemRemnant/src/gametest/java/dev/totem/remnant/death/SoulboundDeathItemPriorityGameTest.java:17: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+                                    ^
+41 warnings
+
+[Incubating] Problems report is available at: file:///home/thomas/workspace/TotemRemnant/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 1m 27s
+12 actionable tasks: 1 executed, 11 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html

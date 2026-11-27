@@ -1,0 +1,35 @@
+{
+  "task_id": "0496cfa4-aa2c-466a-a051-438bd9061a73",
+  "version": "0.2.30",
+  "status": "complete",
+  "authorization": "User requested merge main and upload Modrinth",
+  "repo": "/home/thomas/workspace/TotemRemnant",
+  "classes_equal": 157,
+  "jar_diff": [
+    "fabric.mod.json"
+  ],
+  "sha512": "dc15aee74cc464a225976c4e9e9c23a8b4300a294d9d7445e60eb943b753a11943487b9c4e184caaa43976b3a109bae7331f94c3f259628a91ab79a8f51a43f0",
+  "source_checkpoint": "/tmp/remnant-hover-sort-checkpoint.json",
+  "pending": [],
+  "source_commit": "bfaa7b57e9d20a4dd2d60777e602b67d1681734a",
+  "validation": [
+    "157 classes/resources identical to tested candidate except version metadata",
+    "release-preflight passed; independent release review no blockers",
+    "local master fast-forward merge complete",
+    "Exact-source Build38927165395 SUCCESS",
+    "Publish38927165409 SUCCESS; workflow immutable artifact/SHA512/dependencies/remote readback passed",
+    "Local master synced verified publication marker; no tracked modifications"
+  ],
+  "build_run": 38927165395,
+  "publish_run": 38927165409,
+  "branch": "master",
+  "publication": {
+    "version": "0.2.30",
+    "modrinth_version_id": "OB3rR5Vb",
+    "sha512": "dc15aee74cc464a225976c4e9e9c23a8b4300a294d9d7445e60eb943b753a11943487b9c4e184caaa43976b3a109bae7331f94c3f259628a91ab79a8f51a43f0",
+    "verified_by_run": "38927165409",
+    "source_commit": "bfaa7b57e9d20a4dd2d60777e602b67d1681734a",
+    "project_status": "approved"
+  },
+  "head": "3d9b000561284cf38943177ef752483cf6b1a80c"
+}

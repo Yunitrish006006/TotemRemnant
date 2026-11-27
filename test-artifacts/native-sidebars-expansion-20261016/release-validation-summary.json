@@ -1,0 +1,17 @@
+{
+  "findings": [
+    "Remnant0.2.29 and paired Observer0.1.7 merged into master/main."
+  ],
+  "decisions": [
+    "All security/full exact-source gates retained; original dirty Observer checkout preserved."
+  ],
+  "validation": [
+    "Remnant Build38873166692 artifact12034336996; publish/read-back38873166675 versionVEgF5WBM approved.",
+    "Observer Build38873888609 artifact12034168011; Runtime38873888397 and fullE2E38873888475 passed.",
+    "Observer publish/read-back38873921360 version2tt3pe3R; project processing/requested approved.",
+    "Published SHA512 values match release-validation records; final tracked worktrees clean; independent release review passed."
+  ],
+  "pending": [
+    "Observer public Modrinth moderation remains external."
+  ]
+}

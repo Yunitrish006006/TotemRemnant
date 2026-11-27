@@ -1,0 +1,5 @@
+Reviewer: /root/safe_actions_review, read-only.
+PASS: hovered sort root binding, stale outer-root regression, functional output/spectator rejection, preservation/rollback.
+PASS: InventoryScreen fixture close ordering; carried cleanup follows server/client18 NetherStar withdrawal assertions.
+PASS: English/Traditional Chinese wheel preview and chest/captured sort screenshots; icons/highlight/counts clear without clipping.
+PASS: private generated E2E total-client14400ticks and runtime completion600iterations; required markers, failure detection, assertions and step deadlines preserved. Tracked Observer sources and production authentication unchanged. Final scoped runtime PASS: session26745 exit0, all completion/cleanup markers present.

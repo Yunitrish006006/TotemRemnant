@@ -1,0 +1,16 @@
+{
+  "changed_classes": [
+    "dev/totem/remnant/client/integration/RemnantSortClientProvider$ClickPointer.class",
+    "dev/totem/remnant/client/integration/RemnantSortClientProvider.class",
+    "dev/totem/remnant/mixin/client/BackpackItemMouseActionMixin.class"
+  ],
+  "server_classes_unchanged": true,
+  "official_sha512": "f1d2764e1d44164a1b8f7b621bed4c63cf78dffee97c44154e4fb2d5a423f924eeeb9ff3d39595ac8d5f22b1f1a226cc281a31c2e767e1f3ddcdd9f223edf92e",
+  "candidate_sha512": "9c360ad1235168efb46b8959f5ea0b8231dc037e63bdc2d8b2a73fb073f0ba3bb795b9c51571834568b5b9e06f4f7d37d08a2f47ee23d8b2e4dc3c45944c3707",
+  "unit_results": {
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

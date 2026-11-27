@@ -1,0 +1,43 @@
+{
+  "task_id": "7b9573cf-77e0-4665-8a20-8d7a04ea403e",
+  "branch": "fix/sidebar-sort-event-target",
+  "scope": "Remnant-only native event coordinate routing; preserve VanillaTweaks configurable binding",
+  "baseline_session": 30648,
+  "status": "complete-unpublished",
+  "reported_versions": {
+    "VanillaTweaks": "0.1.31",
+    "Remnant": "0.2.31"
+  },
+  "pending": [],
+  "baseline_result": "exit1: Sidebar event coordinates routed sort to player inventory",
+  "build_session": 23134,
+  "independent_code_review": "no blocker; runtime required; does not establish user-specific cause",
+  "files": {
+    "src/client/java/dev/totem/remnant/client/integration/RemnantSortClientProvider.java": "26081e1b020850597d52f91d8ada5764b634e77e1bb8e56e75f54024c7b6057a",
+    "src/client/java/dev/totem/remnant/mixin/client/BackpackItemMouseActionMixin.java": "e6c06b4579b5b0ba385f65e53cd7e7f6ea77eb32a0a32e9b664c396a6480cd64",
+    "src/gametest/java/dev/totem/remnant/client/BackpackSidebarSortClientAssertions.java": "e2f4f7cf37cfe141bdeba01087aebd5ebb6663b9d74da89ec206fd4984276b8f"
+  },
+  "validation_session": 9240,
+  "unit_results": {
+    "tests": 2,
+    "failures": 0,
+    "errors": 0
+  },
+  "build_result": "exit0",
+  "candidate_sha512": "9c360ad1235168efb46b8959f5ea0b8231dc037e63bdc2d8b2a73fb073f0ba3bb795b9c51571834568b5b9e06f4f7d37d08a2f47ee23d8b2e4dc3c45944c3707",
+  "server_classes_unchanged": true,
+  "checkpoint": "Near40calls; source frozen; wait existing9240 only. No publication authorized on this bugfix turn.",
+  "validation": [
+    "Baseline with VT0.1.31 actual exit1: sidebar click event selected player slot when MouseHandler points player.",
+    "Fixed VT-present native suite exit0 6m12s; inventory/crafting region4 request anchors BackpackPanelSlot, persists bag sort, player slots unchanged.",
+    "Independent final code/native screenshot review: no new blocker; scope is reproduced event/cache mismatch, not all OS input situations.",
+    "No-VT native suite exit0 BUILD SUCCESSFUL5m56s, same region-target/persistence/player unchanged assertions.",
+    "Scoped owner-UI3JVM completed exit0; no failure markers; preserves existing bounded fixture profile."
+  ],
+  "e2e_result": "exit0; existing scoped owner-UI three-JVM compatibility incl sidebar/remote input/close cleanup; account-admission fixture excluded",
+  "e2e_markers": 314,
+  "limitations": [
+    "Reproduces click-event/MouseHandler coordinate mismatch; does not prove every real OS/input circumstance.",
+    "Fix is local on fix/sidebar-sort-event-target; not yet merged or published."
+  ]
+}

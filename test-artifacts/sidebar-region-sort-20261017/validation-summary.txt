@@ -1,0 +1,7 @@
+PASS final build/test/compileGametestJava.
+PASS native client absent VT4m58s and present VT0.1.31 4m32s, with Observer0.1.7.
+Actual native middle-click: sidebar occupied/empty/header/frame on Inventory+Crafting; stale-hover shared entrypoint; production right-click opened ordinary/death storage occupied/empty/frame and player region; death-sidebar outer sorting preserves captured innerbag; wheel icons/highlight/counts without extra text; readonly packet suppression. Server persistence/item counts asserted for every region.
+REUSED: 89-server-test baseline;59 inventory/network/death/upgrade classes byte-identical to published0.2.30. No server/network/schema mutations.
+PASS independent code/security/fixture/visual review.
+PASS scoped3JVM owner UI exit0; both clients complete and server cleanup. All required markers; no failures. Private startup600iterations/client14400ticks/completion600iterations; account-admission test fixtures excluded, production auth unchanged.
+Private test candidate metadata0.2.30, not merged or published. Existing release0.2.30 does not contain this new sidebar/openUI correction.

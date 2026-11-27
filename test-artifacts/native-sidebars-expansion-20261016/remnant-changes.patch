@@ -1,0 +1,1460 @@
+diff --git a/docs/backpack-sidebar-adapters.md b/docs/backpack-sidebar-adapters.md
+index 1ea9643..f0270df 100644
+--- a/docs/backpack-sidebar-adapters.md
++++ b/docs/backpack-sidebar-adapters.md
+@@ -8,7 +8,7 @@ menu/state/selected-stack validation. The sidebar never remaps its 256 physical
+ 
+ `BackpackSidebarAdapters` is the immutable registration table shared by menu admission
+ and Observer variant discovery. It admits exact native classes only: InventoryMenu,
+-CraftingMenu, EnchantmentMenu and ChestMenu. ChestMenu covers vanilla chests, barrels and
++CraftingMenu, EnchantmentMenu, ChestMenu and twelve additional native workstation/container menus. ChestMenu covers vanilla chests, barrels and
+ ender chests. Subclasses, including Remnant's own standalone BackpackMenu, do not inherit
+ admission. A native slot-count mismatch fails closed before any sidebar slots are added.
+ 
+@@ -32,9 +32,24 @@ snapshots, monotonic validation, cursor/carried stack, close handling and input/
+ suppression. Never admit a menu without that matching client and Observer implementation.
+ Use an exhaustive adapter switch for screen-class admission so new enum registrations require
+ a deliberate client pairing. Keep protocol compatibility or introduce a new protocol when the
+-snapshot contract changes. The current refactor preserves `remnant_sidebar@1` unchanged.
++snapshot contract changes. The sidebar extensions preserve `remnant_sidebar@1` unchanged.
+ 
+ Validate native indices and constructor paths, registered/unsupported classes, transfer and
+ sort item conservation, ordinary/death storage and recovery, and rendered production client
+ coverage. Run the owning module's Observer tests plus the relay's module-present and
+ module-absent coverage for any new family or protocol change.
++
++## Registered workstation extensions
++
++Furnace, smoker, blast furnace, anvil, stonecutter, smithing table, grindstone,
++loom, cartography table, brewing stand, hopper and merchant screens share the
++same attachment. Furnace and item-combiner constructors append only after their
++native slots are complete. Hopper quick-move clamps its destination range like
++ChestMenu. All admissions remain exact-class checks.
++
++The Remnant provider carries native data slots and public scroll/selection state.
++Merchant offers use a variant-specific version1 payload bounded to32 offers and
++64KiB; malformed, oversized or trailing data is rejected. Anvil prospective-result
++custom names are redacted, and its projection name responder cannot send packets.
++The matching Observer changes suppress competing native senders and restrict
++fallback snapshots to native slots; ship these consumer changes with the expansion.
+diff --git a/src/client/java/dev/totem/remnant/client/screen/BackpackSidebarLayout.java b/src/client/java/dev/totem/remnant/client/screen/BackpackSidebarLayout.java
+index 738eb04..c465d63 100644
+--- a/src/client/java/dev/totem/remnant/client/screen/BackpackSidebarLayout.java
++++ b/src/client/java/dev/totem/remnant/client/screen/BackpackSidebarLayout.java
+@@ -1,6 +1,7 @@
+ package dev.totem.remnant.client.screen;
+ /** Local semantic viewport; scrolling never reassigns a server slot index. */
+ public interface BackpackSidebarLayout {
++    boolean remnant$scrollPanel(double x, double y, double dx, double dy);
+     boolean remnant$contains(double x, double y);
+     int remnant$left();
+     int remnant$top();
+diff --git a/src/client/java/dev/totem/remnant/client/screen/RemnantSidebarObserverScreenProvider.java b/src/client/java/dev/totem/remnant/client/screen/RemnantSidebarObserverScreenProvider.java
+index ba3c07e..a3ff59b 100644
+--- a/src/client/java/dev/totem/remnant/client/screen/RemnantSidebarObserverScreenProvider.java
++++ b/src/client/java/dev/totem/remnant/client/screen/RemnantSidebarObserverScreenProvider.java
+@@ -30,6 +30,19 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
+             case CRAFTING -> CraftingScreen.class;
+             case ENCHANTING -> EnchantmentScreen.class;
+             case CHEST -> ContainerScreen.class;
++            case FURNACE -> FurnaceScreen.class;
++            case SMOKER -> SmokerScreen.class;
++            case BLAST_FURNACE -> BlastFurnaceScreen.class;
++            case ANVIL -> AnvilScreen.class;
++            case STONECUTTER -> StonecutterScreen.class;
++            case SMITHING -> SmithingScreen.class;
++            case GRINDSTONE -> GrindstoneScreen.class;
++            case LOOM -> LoomScreen.class;
++            case CARTOGRAPHY -> CartographyTableScreen.class;
++            case BREWING -> BrewingStandScreen.class;
++            case HOPPER -> HopperScreen.class;
++            case MERCHANT -> MerchantScreen.class;
++
+         };
+         return screen.getClass() == expectedScreen ? adapter.variant() : "";
+     }
+@@ -52,7 +65,13 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
+         var panel = access.totem$getBackpackPanel();
+         int nativeCount = access.totem$getBackpackPanelSlotStart();
+         var slots = new ArrayList<ItemStack>();
+-        for (int i = 0; i < nativeCount; i++) slots.add(menu.getSlot(i).getItem().copy());
++        for (int i = 0; i < nativeCount; i++) {
++            var item=menu.getSlot(i).getItem().copy();
++            // The prospective anvil result can contain the private rename draft until taken.
++            if (menu instanceof AnvilMenu && i == AnvilMenu.RESULT_SLOT)
++                item.remove(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
++            slots.add(item);
++        }
+         // Offhand bags are selectable but are absent from most vanilla menus.
+         slots.add(panel.selectedBackpack().copy());
+         var player = panel.playerInventory().player;
+@@ -83,8 +102,11 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
+             metadata.put("effect"+(effectIndex++), BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value())+","+effect.getDuration()+","+effect.getAmplifier()+","+effect.isAmbient()+","+effect.isVisible()+","+effect.showIcon());
+         }
+         for (int i = 0; i < nativeData.size(); i++) data[10+i] = nativeData.get(i).get();
++        SidebarWorkstationState.capture(screen, metadata);
++        byte[] workstationPayload = SidebarWorkstationState.capturePayload(screen);
++        if (workstationPayload == null) return Optional.empty();
+         return Optional.of(new ObserverScreenSnapshot(familyId(), variant(screen), protocolVersion(), sequence,
+-                screen.getTitle(), slots, data, metadata, new byte[0]));
++                screen.getTitle(), slots, data, metadata, workstationPayload));
+     }
+     private static String tabId(RecipeBookTabButton tab) {
+         var category = tab.getCategory();
+@@ -108,6 +130,18 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
+             case "enchanting" -> new SidebarNativeScreens.EnchantingView(new EnchantmentMenu(-1,inventory), inventory, snapshot.title(), target, context.stopObserving());
+             case "chest" -> new SidebarNativeScreens.ChestView(new ChestMenu(chestType(rows),-1,inventory,
+                     new net.minecraft.world.SimpleContainer(Math.clamp(rows,1,6)*9),Math.clamp(rows,1,6)), inventory, snapshot.title(), target, context.stopObserving());
++            case "furnace" -> new SidebarNativeScreens.FurnaceView(new FurnaceMenu(-1,inventory),inventory,snapshot.title(),target,context.stopObserving());
++            case "smoker" -> new SidebarNativeScreens.SmokerView(new SmokerMenu(-1,inventory),inventory,snapshot.title(),target,context.stopObserving());
++            case "blast_furnace" -> new SidebarNativeScreens.BlastFurnaceView(new BlastFurnaceMenu(-1,inventory),inventory,snapshot.title(),target,context.stopObserving());
++            case "anvil" -> new SidebarNativeScreens.AnvilView(new AnvilMenu(-1,inventory),inventory,snapshot.title(),target,context.stopObserving());
++            case "stonecutter" -> new SidebarNativeScreens.StonecutterView(new StonecutterMenu(-1,inventory),inventory,snapshot.title(),target,context.stopObserving());
++            case "smithing" -> new SidebarNativeScreens.SmithingView(new SmithingMenu(-1,inventory),inventory,snapshot.title(),target,context.stopObserving());
++            case "grindstone" -> new SidebarNativeScreens.GrindstoneView(new GrindstoneMenu(-1,inventory),inventory,snapshot.title(),target,context.stopObserving());
++            case "loom" -> new SidebarNativeScreens.LoomView(new LoomMenu(-1,inventory),inventory,snapshot.title(),target,context.stopObserving());
++            case "cartography" -> new SidebarNativeScreens.CartographyView(new CartographyTableMenu(-1,inventory),inventory,snapshot.title(),target,context.stopObserving());
++            case "brewing" -> new SidebarNativeScreens.BrewingView(new BrewingStandMenu(-1,inventory),inventory,snapshot.title(),target,context.stopObserving());
++            case "hopper" -> new SidebarNativeScreens.HopperView(new HopperMenu(-1,inventory),inventory,snapshot.title(),target,context.stopObserving());
++            case "merchant" -> new SidebarNativeScreens.MerchantView(new MerchantMenu(-1,inventory),inventory,snapshot.title(),target,context.stopObserving());
+             default -> throw new IllegalArgumentException("Unsupported native sidebar variant");
+         };
+         return new Handle(screen, target, snapshot);
+@@ -138,6 +172,7 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
+                     || data[5] != ((SidebarMenuDataAccessor)menu).remnant$dataSlots().size()
+                     || data.length != 10+data[5] || slots.size()!=nativeCount+1
+                     || variant.equals("chest") && data[4] != ((ChestMenu)menu).getRowCount()) return;
++            if (!SidebarWorkstationState.applyPayload(screen, snapshot)) return;
+             for (int i=0;i<nativeCount;i++) menu.getSlot(i).set(slots.get(i).copy());
+             if(data[0]>=0) target.getInventory().setItem(data[0], slots.get(nativeCount).copy());
+             access.totem$selectBackpackSlot(data[0]);access.totem$getBackpackPanel().refreshAfterExternalCommit();
+@@ -162,6 +197,7 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
+         }
+     }
+     static void recipeState(AbstractContainerScreen<?> screen, int[] data, Map<String,String> metadata) {
++        SidebarWorkstationState.apply(screen, metadata);
+         if (!(screen instanceof AbstractRecipeBookScreen<?> recipeScreen)) return;
+         var ra=(SidebarAbstractRecipeBookScreenAccessor)recipeScreen;
+         var book=ra.remnant$getRecipeBookComponent();var ba=(SidebarRecipeBookComponentAccessor)book;
+diff --git a/src/client/java/dev/totem/remnant/client/screen/SidebarNativeScreens.java b/src/client/java/dev/totem/remnant/client/screen/SidebarNativeScreens.java
+index 30955a7..83dcc9b 100644
+--- a/src/client/java/dev/totem/remnant/client/screen/SidebarNativeScreens.java
++++ b/src/client/java/dev/totem/remnant/client/screen/SidebarNativeScreens.java
+@@ -153,6 +153,486 @@ final class SidebarNativeScreens {
+         }
+         ChestView(ChestMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
+ 
++        @Override public RemotePlayer remnant$target() { return target; }
++        @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubled) { return true; }
++        @Override public boolean mouseReleased(MouseButtonEvent e) { return true; }
++        @Override public boolean mouseDragged(MouseButtonEvent e, double x, double y) { return true; }
++        @Override public boolean mouseScrolled(double x, double y, double dx, double dy) { return true; }
++        @Override public boolean keyPressed(KeyEvent e) { if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose(); return true; }
++        @Override public boolean keyReleased(KeyEvent e) { return true; }
++        @Override public boolean charTyped(CharacterEvent e) { return true; }
++        @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
++        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
++        @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
++        @Override public void containerTick() { }
++        @Override public void removed() { }
++        @Override public void onClose() { if (!stopped) { stopped = true; stop.run(); } }
++    }
++    static final class FurnaceView extends FurnaceScreen implements SidebarProjection {
++        private final RemotePlayer target;
++        private final Runnable stop;
++        private boolean stopped;
++        private int[] data = new int[10];
++        private java.util.Map<String,String> metadata = java.util.Map.of();
++        @Override public void remnant$recipeState(int[] data, java.util.Map<String,String> metadata) {
++            this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
++        }
++        @Override public void init() {
++            super.init(); remnant$applyRecipeState();
++            for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
++        }
++        private void remnant$applyRecipeState() {
++            RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
++            if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
++                var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
++                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
++            }
++        }
++        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
++            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
++        }
++        FurnaceView(FurnaceMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
++
++        @Override public RemotePlayer remnant$target() { return target; }
++        @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubled) { return true; }
++        @Override public boolean mouseReleased(MouseButtonEvent e) { return true; }
++        @Override public boolean mouseDragged(MouseButtonEvent e, double x, double y) { return true; }
++        @Override public boolean mouseScrolled(double x, double y, double dx, double dy) { return true; }
++        @Override public boolean keyPressed(KeyEvent e) { if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose(); return true; }
++        @Override public boolean keyReleased(KeyEvent e) { return true; }
++        @Override public boolean charTyped(CharacterEvent e) { return true; }
++        @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
++        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
++        @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
++        @Override public void containerTick() { }
++        @Override public void removed() { }
++        @Override public void onClose() { if (!stopped) { stopped = true; stop.run(); } }
++    }
++    static final class SmokerView extends SmokerScreen implements SidebarProjection {
++        private final RemotePlayer target;
++        private final Runnable stop;
++        private boolean stopped;
++        private int[] data = new int[10];
++        private java.util.Map<String,String> metadata = java.util.Map.of();
++        @Override public void remnant$recipeState(int[] data, java.util.Map<String,String> metadata) {
++            this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
++        }
++        @Override public void init() {
++            super.init(); remnant$applyRecipeState();
++            for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
++        }
++        private void remnant$applyRecipeState() {
++            RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
++            if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
++                var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
++                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
++            }
++        }
++        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
++            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
++        }
++        SmokerView(SmokerMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
++
++        @Override public RemotePlayer remnant$target() { return target; }
++        @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubled) { return true; }
++        @Override public boolean mouseReleased(MouseButtonEvent e) { return true; }
++        @Override public boolean mouseDragged(MouseButtonEvent e, double x, double y) { return true; }
++        @Override public boolean mouseScrolled(double x, double y, double dx, double dy) { return true; }
++        @Override public boolean keyPressed(KeyEvent e) { if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose(); return true; }
++        @Override public boolean keyReleased(KeyEvent e) { return true; }
++        @Override public boolean charTyped(CharacterEvent e) { return true; }
++        @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
++        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
++        @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
++        @Override public void containerTick() { }
++        @Override public void removed() { }
++        @Override public void onClose() { if (!stopped) { stopped = true; stop.run(); } }
++    }
++    static final class BlastFurnaceView extends BlastFurnaceScreen implements SidebarProjection {
++        private final RemotePlayer target;
++        private final Runnable stop;
++        private boolean stopped;
++        private int[] data = new int[10];
++        private java.util.Map<String,String> metadata = java.util.Map.of();
++        @Override public void remnant$recipeState(int[] data, java.util.Map<String,String> metadata) {
++            this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
++        }
++        @Override public void init() {
++            super.init(); remnant$applyRecipeState();
++            for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
++        }
++        private void remnant$applyRecipeState() {
++            RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
++            if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
++                var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
++                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
++            }
++        }
++        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
++            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
++        }
++        BlastFurnaceView(BlastFurnaceMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
++
++        @Override public RemotePlayer remnant$target() { return target; }
++        @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubled) { return true; }
++        @Override public boolean mouseReleased(MouseButtonEvent e) { return true; }
++        @Override public boolean mouseDragged(MouseButtonEvent e, double x, double y) { return true; }
++        @Override public boolean mouseScrolled(double x, double y, double dx, double dy) { return true; }
++        @Override public boolean keyPressed(KeyEvent e) { if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose(); return true; }
++        @Override public boolean keyReleased(KeyEvent e) { return true; }
++        @Override public boolean charTyped(CharacterEvent e) { return true; }
++        @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
++        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
++        @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
++        @Override public void containerTick() { }
++        @Override public void removed() { }
++        @Override public void onClose() { if (!stopped) { stopped = true; stop.run(); } }
++    }
++    static final class AnvilView extends AnvilScreen implements SidebarProjection {
++        private final RemotePlayer target;
++        private final Runnable stop;
++        private boolean stopped;
++        private int[] data = new int[10];
++        private java.util.Map<String,String> metadata = java.util.Map.of();
++        @Override public void remnant$recipeState(int[] data, java.util.Map<String,String> metadata) {
++            this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
++        }
++        @Override public void init() {
++            super.init(); remnant$applyRecipeState();
++            for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
++        }
++        private void remnant$applyRecipeState() {
++            RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
++            if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
++                var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
++                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
++            }
++        }
++        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
++            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
++        }
++        AnvilView(AnvilMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
++
++        @Override public RemotePlayer remnant$target() { return target; }
++        @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubled) { return true; }
++        @Override public boolean mouseReleased(MouseButtonEvent e) { return true; }
++        @Override public boolean mouseDragged(MouseButtonEvent e, double x, double y) { return true; }
++        @Override public boolean mouseScrolled(double x, double y, double dx, double dy) { return true; }
++        @Override public boolean keyPressed(KeyEvent e) { if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose(); return true; }
++        @Override public boolean keyReleased(KeyEvent e) { return true; }
++        @Override public boolean charTyped(CharacterEvent e) { return true; }
++        @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
++        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
++        @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
++        @Override public void containerTick() { }
++        @Override public void removed() { }
++        @Override public void onClose() { if (!stopped) { stopped = true; stop.run(); } }
++    }
++    static final class StonecutterView extends StonecutterScreen implements SidebarProjection {
++        private final RemotePlayer target;
++        private final Runnable stop;
++        private boolean stopped;
++        private int[] data = new int[10];
++        private java.util.Map<String,String> metadata = java.util.Map.of();
++        @Override public void remnant$recipeState(int[] data, java.util.Map<String,String> metadata) {
++            this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
++        }
++        @Override public void init() {
++            super.init(); remnant$applyRecipeState();
++            for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
++        }
++        private void remnant$applyRecipeState() {
++            RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
++            if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
++                var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
++                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
++            }
++        }
++        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
++            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
++        }
++        StonecutterView(StonecutterMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
++
++        @Override public RemotePlayer remnant$target() { return target; }
++        @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubled) { return true; }
++        @Override public boolean mouseReleased(MouseButtonEvent e) { return true; }
++        @Override public boolean mouseDragged(MouseButtonEvent e, double x, double y) { return true; }
++        @Override public boolean mouseScrolled(double x, double y, double dx, double dy) { return true; }
++        @Override public boolean keyPressed(KeyEvent e) { if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose(); return true; }
++        @Override public boolean keyReleased(KeyEvent e) { return true; }
++        @Override public boolean charTyped(CharacterEvent e) { return true; }
++        @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
++        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
++        @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
++        @Override public void containerTick() { }
++        @Override public void removed() { }
++        @Override public void onClose() { if (!stopped) { stopped = true; stop.run(); } }
++    }
++    static final class SmithingView extends SmithingScreen implements SidebarProjection {
++        private final RemotePlayer target;
++        private final Runnable stop;
++        private boolean stopped;
++        private int[] data = new int[10];
++        private java.util.Map<String,String> metadata = java.util.Map.of();
++        @Override public void remnant$recipeState(int[] data, java.util.Map<String,String> metadata) {
++            this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
++        }
++        @Override public void init() {
++            super.init(); remnant$applyRecipeState();
++            for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
++        }
++        private void remnant$applyRecipeState() {
++            RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
++            if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
++                var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
++                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
++            }
++        }
++        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
++            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
++        }
++        SmithingView(SmithingMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
++
++        @Override public RemotePlayer remnant$target() { return target; }
++        @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubled) { return true; }
++        @Override public boolean mouseReleased(MouseButtonEvent e) { return true; }
++        @Override public boolean mouseDragged(MouseButtonEvent e, double x, double y) { return true; }
++        @Override public boolean mouseScrolled(double x, double y, double dx, double dy) { return true; }
++        @Override public boolean keyPressed(KeyEvent e) { if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose(); return true; }
++        @Override public boolean keyReleased(KeyEvent e) { return true; }
++        @Override public boolean charTyped(CharacterEvent e) { return true; }
++        @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
++        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
++        @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
++        @Override public void containerTick() { }
++        @Override public void removed() { }
++        @Override public void onClose() { if (!stopped) { stopped = true; stop.run(); } }
++    }
++    static final class GrindstoneView extends GrindstoneScreen implements SidebarProjection {
++        private final RemotePlayer target;
++        private final Runnable stop;
++        private boolean stopped;
++        private int[] data = new int[10];
++        private java.util.Map<String,String> metadata = java.util.Map.of();
++        @Override public void remnant$recipeState(int[] data, java.util.Map<String,String> metadata) {
++            this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
++        }
++        @Override public void init() {
++            super.init(); remnant$applyRecipeState();
++            for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
++        }
++        private void remnant$applyRecipeState() {
++            RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
++            if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
++                var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
++                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
++            }
++        }
++        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
++            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
++        }
++        GrindstoneView(GrindstoneMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
++
++        @Override public RemotePlayer remnant$target() { return target; }
++        @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubled) { return true; }
++        @Override public boolean mouseReleased(MouseButtonEvent e) { return true; }
++        @Override public boolean mouseDragged(MouseButtonEvent e, double x, double y) { return true; }
++        @Override public boolean mouseScrolled(double x, double y, double dx, double dy) { return true; }
++        @Override public boolean keyPressed(KeyEvent e) { if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose(); return true; }
++        @Override public boolean keyReleased(KeyEvent e) { return true; }
++        @Override public boolean charTyped(CharacterEvent e) { return true; }
++        @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
++        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
++        @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
++        @Override public void containerTick() { }
++        @Override public void removed() { }
++        @Override public void onClose() { if (!stopped) { stopped = true; stop.run(); } }
++    }
++    static final class LoomView extends LoomScreen implements SidebarProjection {
++        private final RemotePlayer target;
++        private final Runnable stop;
++        private boolean stopped;
++        private int[] data = new int[10];
++        private java.util.Map<String,String> metadata = java.util.Map.of();
++        @Override public void remnant$recipeState(int[] data, java.util.Map<String,String> metadata) {
++            this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
++        }
++        @Override public void init() {
++            super.init(); remnant$applyRecipeState();
++            for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
++        }
++        private void remnant$applyRecipeState() {
++            RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
++            if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
++                var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
++                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
++            }
++        }
++        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
++            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
++        }
++        LoomView(LoomMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
++
++        @Override public RemotePlayer remnant$target() { return target; }
++        @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubled) { return true; }
++        @Override public boolean mouseReleased(MouseButtonEvent e) { return true; }
++        @Override public boolean mouseDragged(MouseButtonEvent e, double x, double y) { return true; }
++        @Override public boolean mouseScrolled(double x, double y, double dx, double dy) { return true; }
++        @Override public boolean keyPressed(KeyEvent e) { if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose(); return true; }
++        @Override public boolean keyReleased(KeyEvent e) { return true; }
++        @Override public boolean charTyped(CharacterEvent e) { return true; }
++        @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
++        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
++        @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
++        @Override public void containerTick() { }
++        @Override public void removed() { }
++        @Override public void onClose() { if (!stopped) { stopped = true; stop.run(); } }
++    }
++    static final class CartographyView extends CartographyTableScreen implements SidebarProjection {
++        private final RemotePlayer target;
++        private final Runnable stop;
++        private boolean stopped;
++        private int[] data = new int[10];
++        private java.util.Map<String,String> metadata = java.util.Map.of();
++        @Override public void remnant$recipeState(int[] data, java.util.Map<String,String> metadata) {
++            this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
++        }
++        @Override public void init() {
++            super.init(); remnant$applyRecipeState();
++            for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
++        }
++        private void remnant$applyRecipeState() {
++            RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
++            if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
++                var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
++                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
++            }
++        }
++        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
++            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
++        }
++        CartographyView(CartographyTableMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
++
++        @Override public RemotePlayer remnant$target() { return target; }
++        @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubled) { return true; }
++        @Override public boolean mouseReleased(MouseButtonEvent e) { return true; }
++        @Override public boolean mouseDragged(MouseButtonEvent e, double x, double y) { return true; }
++        @Override public boolean mouseScrolled(double x, double y, double dx, double dy) { return true; }
++        @Override public boolean keyPressed(KeyEvent e) { if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose(); return true; }
++        @Override public boolean keyReleased(KeyEvent e) { return true; }
++        @Override public boolean charTyped(CharacterEvent e) { return true; }
++        @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
++        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
++        @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
++        @Override public void containerTick() { }
++        @Override public void removed() { }
++        @Override public void onClose() { if (!stopped) { stopped = true; stop.run(); } }
++    }
++    static final class BrewingView extends BrewingStandScreen implements SidebarProjection {
++        private final RemotePlayer target;
++        private final Runnable stop;
++        private boolean stopped;
++        private int[] data = new int[10];
++        private java.util.Map<String,String> metadata = java.util.Map.of();
++        @Override public void remnant$recipeState(int[] data, java.util.Map<String,String> metadata) {
++            this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
++        }
++        @Override public void init() {
++            super.init(); remnant$applyRecipeState();
++            for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
++        }
++        private void remnant$applyRecipeState() {
++            RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
++            if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
++                var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
++                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
++            }
++        }
++        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
++            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
++        }
++        BrewingView(BrewingStandMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
++
++        @Override public RemotePlayer remnant$target() { return target; }
++        @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubled) { return true; }
++        @Override public boolean mouseReleased(MouseButtonEvent e) { return true; }
++        @Override public boolean mouseDragged(MouseButtonEvent e, double x, double y) { return true; }
++        @Override public boolean mouseScrolled(double x, double y, double dx, double dy) { return true; }
++        @Override public boolean keyPressed(KeyEvent e) { if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose(); return true; }
++        @Override public boolean keyReleased(KeyEvent e) { return true; }
++        @Override public boolean charTyped(CharacterEvent e) { return true; }
++        @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
++        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
++        @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
++        @Override public void containerTick() { }
++        @Override public void removed() { }
++        @Override public void onClose() { if (!stopped) { stopped = true; stop.run(); } }
++    }
++    static final class HopperView extends HopperScreen implements SidebarProjection {
++        private final RemotePlayer target;
++        private final Runnable stop;
++        private boolean stopped;
++        private int[] data = new int[10];
++        private java.util.Map<String,String> metadata = java.util.Map.of();
++        @Override public void remnant$recipeState(int[] data, java.util.Map<String,String> metadata) {
++            this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
++        }
++        @Override public void init() {
++            super.init(); remnant$applyRecipeState();
++            for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
++        }
++        private void remnant$applyRecipeState() {
++            RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
++            if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
++                var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
++                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
++            }
++        }
++        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
++            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
++        }
++        HopperView(HopperMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
++
++        @Override public RemotePlayer remnant$target() { return target; }
++        @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubled) { return true; }
++        @Override public boolean mouseReleased(MouseButtonEvent e) { return true; }
++        @Override public boolean mouseDragged(MouseButtonEvent e, double x, double y) { return true; }
++        @Override public boolean mouseScrolled(double x, double y, double dx, double dy) { return true; }
++        @Override public boolean keyPressed(KeyEvent e) { if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose(); return true; }
++        @Override public boolean keyReleased(KeyEvent e) { return true; }
++        @Override public boolean charTyped(CharacterEvent e) { return true; }
++        @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
++        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
++        @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
++        @Override public void containerTick() { }
++        @Override public void removed() { }
++        @Override public void onClose() { if (!stopped) { stopped = true; stop.run(); } }
++    }
++    static final class MerchantView extends MerchantScreen implements SidebarProjection {
++        private final RemotePlayer target;
++        private final Runnable stop;
++        private boolean stopped;
++        private int[] data = new int[10];
++        private java.util.Map<String,String> metadata = java.util.Map.of();
++        @Override public void remnant$recipeState(int[] data, java.util.Map<String,String> metadata) {
++            this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
++        }
++        @Override public void init() {
++            super.init(); remnant$applyRecipeState();
++            for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
++        }
++        private void remnant$applyRecipeState() {
++            RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
++            if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
++                var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
++                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
++            }
++        }
++        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
++            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
++        }
++        MerchantView(MerchantMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
++
+         @Override public RemotePlayer remnant$target() { return target; }
+         @Override public boolean mouseClicked(MouseButtonEvent e, boolean doubled) { return true; }
+         @Override public boolean mouseReleased(MouseButtonEvent e) { return true; }
+diff --git a/src/client/java/dev/totem/remnant/mixin/client/InventoryScreenBackpackPanelMixin.java b/src/client/java/dev/totem/remnant/mixin/client/InventoryScreenBackpackPanelMixin.java
+index 298de47..61e3e7f 100644
+--- a/src/client/java/dev/totem/remnant/mixin/client/InventoryScreenBackpackPanelMixin.java
++++ b/src/client/java/dev/totem/remnant/mixin/client/InventoryScreenBackpackPanelMixin.java
+@@ -72,12 +72,16 @@ abstract class InventoryScreenBackpackPanelMixin extends Screen implements dev.t
+     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
+     private void totem$scrollPanel(double mouseX, double mouseY, double dx, double dy,
+                                    CallbackInfoReturnable<Boolean> callback) {
+-        if (totem$observerReadOnly()) { callback.setReturnValue(true); return; }
+-        if (!totem$overPanel(mouseX, mouseY) || !(BackpackPanelMenuAccess.supports(menu) && menu instanceof BackpackPanelMenuAccess access)) return;
++        if (remnant$scrollPanel(mouseX, mouseY, dx, dy)) callback.setReturnValue(true);
++    }
++
++    @Override public boolean remnant$scrollPanel(double mouseX, double mouseY, double dx, double dy) {
++        if (totem$observerReadOnly()) return true;
++        if (!totem$overPanel(mouseX, mouseY) || !(BackpackPanelMenuAccess.supports(menu) && menu instanceof BackpackPanelMenuAccess access)) return false;
+         int rows = (access.totem$getBackpackPanel().activeSlotCount() + totem$columns - 1) / totem$columns;
+         totem$firstRow = Math.clamp(totem$firstRow - (int)Math.signum(dy), 0, Math.max(0, rows - totem$visibleRows));
+         totem$clearTransientSlotState();
+-        callback.setReturnValue(true);
++        return true;
+     }
+ 
+     @Unique private boolean totem$overPanel(double x, double y) {
+diff --git a/src/client/resources/totem-remnant.client.mixins.json b/src/client/resources/totem-remnant.client.mixins.json
+index 4fe27dc..5ae9551 100644
+--- a/src/client/resources/totem-remnant.client.mixins.json
++++ b/src/client/resources/totem-remnant.client.mixins.json
+@@ -17,7 +17,12 @@
+     "SidebarEnchantingRenderMixin",
+     "SidebarEffectsRenderMixin",
+     "SidebarWidgetGuardMixin",
+-    "SidebarRecipeBookHitboxMixin"
++    "SidebarRecipeBookHitboxMixin",
++    "SidebarMerchantScreenAccessor",
++    "SidebarStonecutterScreenAccessor",
++    "SidebarLoomScreenAccessor",
++    "SidebarAnvilInputGuardMixin",
++    "SidebarWorkstationScrollMixin"
+   ],
+   "injectors": {
+     "defaultRequire": 1
+diff --git a/src/gametest/java/dev/totem/remnant/client/BackpackSidebarObserverClientGameTest.java b/src/gametest/java/dev/totem/remnant/client/BackpackSidebarObserverClientGameTest.java
+index 6cbcfa2..a0f8db3 100644
+--- a/src/gametest/java/dev/totem/remnant/client/BackpackSidebarObserverClientGameTest.java
++++ b/src/gametest/java/dev/totem/remnant/client/BackpackSidebarObserverClientGameTest.java
+@@ -26,7 +26,8 @@ public final class BackpackSidebarObserverClientGameTest implements FabricClient
+             var provider=new RemnantSidebarObserverScreenProvider();
+             boolean observerLoaded=net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("totem-observer");
+             require(observerLoaded==Boolean.getBoolean("totem.remnant.test.expectedObserver"),"Unexpected Observer runtime presence");
+-            for(String variant:List.of("inventory","crafting","enchanting","chest")) for(boolean death:List.of(false,true)) {
++            for(String variant:List.of("inventory","crafting","enchanting","chest","furnace","smoker","blast_furnace","anvil","stonecutter","smithing","grindstone","loom","cartography","brewing","hopper","merchant")) for(boolean death:List.of(false,true)) {
++                var sourceRef=new java.util.concurrent.atomic.AtomicReference<AbstractContainerScreen<?>>();
+                 var initial=context.computeOnClient(client->{
+                     var target=new RemotePlayer(client.level,new GameProfile(UUID.randomUUID(),"Source"));
+                     target.setId(-314159);target.experienceLevel=42;var inv=target.getInventory();
+@@ -39,8 +40,34 @@ public final class BackpackSidebarObserverClientGameTest implements FabricClient
+                         case "inventory"->new InventoryScreen(target);
+                         case "crafting"->new CraftingScreen(new CraftingMenu(12,inv),inv,Component.literal("Crafting"));
+                         case "enchanting"->new EnchantmentScreen(new EnchantmentMenu(12,inv),inv,Component.literal("Enchanting"));
++                        case "furnace"->new FurnaceScreen(new FurnaceMenu(12,inv),inv,Component.literal("furnace"));
++                        case "smoker"->new SmokerScreen(new SmokerMenu(12,inv),inv,Component.literal("smoker"));
++                        case "blast_furnace"->new BlastFurnaceScreen(new BlastFurnaceMenu(12,inv),inv,Component.literal("blast_furnace"));
++                        case "anvil"->new AnvilScreen(new AnvilMenu(12,inv),inv,Component.literal("anvil"));
++                        case "stonecutter"->new StonecutterScreen(new StonecutterMenu(12,inv),inv,Component.literal("stonecutter"));
++                        case "smithing"->new SmithingScreen(new SmithingMenu(12,inv),inv,Component.literal("smithing"));
++                        case "grindstone"->new GrindstoneScreen(new GrindstoneMenu(12,inv),inv,Component.literal("grindstone"));
++                        case "loom"->new LoomScreen(new LoomMenu(12,inv),inv,Component.literal("loom"));
++                        case "cartography"->new CartographyTableScreen(new CartographyTableMenu(12,inv),inv,Component.literal("cartography"));
++                        case "brewing"->new BrewingStandScreen(new BrewingStandMenu(12,inv),inv,Component.literal("brewing"));
++                        case "hopper"->new HopperScreen(new HopperMenu(12,inv),inv,Component.literal("hopper"));
++                        case "merchant"->new MerchantScreen(new MerchantMenu(12,inv),inv,Component.literal("merchant"));
+                         default->new ContainerScreen(ChestMenu.sixRows(12,inv),inv,Component.literal("Chest"));
+                     };
++                    sourceRef.set(source);
++                    if(source.getMenu() instanceof AnvilMenu anvil) {
++                        anvil.getSlot(0).set(new ItemStack(Items.DIAMOND));
++                        var draft=new ItemStack(Items.DIAMOND);draft.set(DataComponents.CUSTOM_NAME,Component.literal("PRIVATE_ANVIL_DRAFT"));
++                        anvil.getSlot(AnvilMenu.RESULT_SLOT).set(draft);
++                    }
++                    if(source.getMenu() instanceof MerchantMenu merchant) {
++                        var offers=new net.minecraft.world.item.trading.MerchantOffers();
++                        for(int offer=0;offer<9;offer++)offers.add(new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.trading.ItemCost(Items.EMERALD,3),Optional.empty(),new ItemStack(Items.DIAMOND),2,7,3,0.2F));
++                        merchant.setOffers(offers);merchant.setMerchantLevel(4);merchant.setXp(100);merchant.setShowProgressBar(true);merchant.setCanRestock(true);
++                    }
++                    if(source.getMenu() instanceof AbstractFurnaceMenu furnace) {
++                        furnace.setData(0,10);furnace.setData(1,100);furnace.setData(2,20);furnace.setData(3,200);
++                    }
+                     if(source instanceof AbstractRecipeBookScreen<?> recipe) {
+                         source.init(client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight());
+                         var ra=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
+@@ -48,9 +75,32 @@ public final class BackpackSidebarObserverClientGameTest implements FabricClient
+                         ba.remnant$initVisuals();ba.remnant$setVisible(true);
+                         ba.remnant$getSearchBox().setValue("PRIVATE_UNSENT_SIDEBAR_QUERY");
+                     }
++                    if(source instanceof dev.totem.remnant.mixin.client.SidebarStonecutterScreenAccessor state) {
++                        state.remnant$setStartIndex(4);state.remnant$setScrollOffs(0.5F);
++                    }
++                    if(source instanceof dev.totem.remnant.mixin.client.SidebarLoomScreenAccessor state) {
++                        state.remnant$setStartRow(1);state.remnant$setScrollOffs(0.5F);
++                    }
++                    if(source instanceof dev.totem.remnant.mixin.client.SidebarMerchantScreenAccessor state) {
++                        state.remnant$setShopItem(2);state.remnant$setScrollOff(1);
++                    }
+                     ((BackpackPanelMenuAccess)source.getMenu()).totem$selectBackpackSlot(40);
+                     ((BackpackSidebarLayout)source).remnant$firstRow(death?255:0);
+                     if(observerLoaded) verifyOwnership(source,provider);
++                    sourceRef.set(source);
++                    if(source.getMenu() instanceof AnvilMenu anvil) {
++                        anvil.getSlot(0).set(new ItemStack(Items.DIAMOND));
++                        var draft=new ItemStack(Items.DIAMOND);draft.set(DataComponents.CUSTOM_NAME,Component.literal("PRIVATE_ANVIL_DRAFT"));
++                        anvil.getSlot(AnvilMenu.RESULT_SLOT).set(draft);
++                    }
++                    if(source.getMenu() instanceof MerchantMenu merchant) {
++                        var offers=new net.minecraft.world.item.trading.MerchantOffers();
++                        for(int offer=0;offer<9;offer++)offers.add(new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.trading.ItemCost(Items.EMERALD,3),Optional.empty(),new ItemStack(Items.DIAMOND),2,7,3,0.2F));
++                        merchant.setOffers(offers);merchant.setMerchantLevel(4);merchant.setXp(100);merchant.setShowProgressBar(true);merchant.setCanRestock(true);
++                    }
++                    if(source.getMenu() instanceof AbstractFurnaceMenu furnace) {
++                        furnace.setData(0,10);furnace.setData(1,100);furnace.setData(2,20);furnace.setData(3,200);
++                    }
+                     if(source instanceof AbstractRecipeBookScreen<?> recipe) {
+                         var ra=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
+                         var ba=(dev.totem.remnant.mixin.client.SidebarRecipeBookComponentAccessor)ra.remnant$getRecipeBookComponent();
+@@ -61,6 +111,17 @@ public final class BackpackSidebarObserverClientGameTest implements FabricClient
+                     require(!snapshot.metadata().toString().contains("PRIVATE_UNSENT"),"Unsent recipe query leaked");
+                     return snapshot;
+                 });
++                if(death && List.of("merchant","stonecutter","loom").contains(variant)) {
++                    context.runOnClient(client->{client.setScreenAndShow(sourceRef.get());((BackpackSidebarLayout)sourceRef.get()).remnant$firstRow(0);});
++                    context.waitTicks(3);
++                    context.runOnClient(client->{
++                        var nativeScreen=sourceRef.get();var layout=(BackpackSidebarLayout)nativeScreen;
++                        var panelAccess=(BackpackPanelMenuAccess)nativeScreen.getMenu();var slot=nativeScreen.getMenu().getSlot(panelAccess.totem$getBackpackPanelSlotStart());
++                        nativeScreen.mouseScrolled(layout.remnant$left()+slot.x+8,layout.remnant$top()+slot.y+8,0,-1);
++                        require(layout.remnant$firstRow()>0,"Native scroll override swallowed sidebar input: "+variant);
++                        client.setScreenAndShow(null);
++                    });
++                }
+                 var stops=new AtomicInteger();
+                 var handle=context.computeOnClient(client->provider.create(new ObserverScreenContext(UUID.randomUUID(),"Target",stops::incrementAndGet),initial));
+                 context.runOnClient(client->{
+@@ -80,14 +141,42 @@ public final class BackpackSidebarObserverClientGameTest implements FabricClient
+                             "Sidebar viewport missing: "+variant+" death="+death+" x="+menu.getSlot(deep).x+" y="+menu.getSlot(deep).y+" firstRow="+((BackpackSidebarLayout)screen).remnant$firstRow()+" width="+screen.width);
+                     var visible=menu.getSlot(deep);
+                     require(visible.x>=189 || visible.x+16<=-13,"Sidebar overlapped native functional area");
++                    if(menu instanceof MerchantMenu merchant) {
++                        require(merchant.getOffers().size()==9 && merchant.getOffers().getFirst().getUses()==2 && merchant.getTraderLevel()==4 && merchant.getTraderXp()==100,"Merchant state missing");
++                    }
++                    if(menu instanceof AnvilMenu)require(initial.slots().get(AnvilMenu.RESULT_SLOT).get(DataComponents.CUSTOM_NAME)==null,"Anvil rename draft leaked");
++                    if(screen instanceof dev.totem.remnant.mixin.client.SidebarStonecutterScreenAccessor state)
++                        require(state.remnant$getStartIndex()==4 && state.remnant$getScrollOffs()==0.5F,"Stonecutter public scroll state missing");
++                    if(screen instanceof dev.totem.remnant.mixin.client.SidebarLoomScreenAccessor state)
++                        require(state.remnant$getStartRow()==1 && state.remnant$getScrollOffs()==0.5F,"Loom public scroll state missing");
++                    if(screen instanceof dev.totem.remnant.mixin.client.SidebarMerchantScreenAccessor state)
++                        require(state.remnant$getShopItem()==2 && state.remnant$getScrollOff()==1,"Merchant public selection missing");
++                    var nativeData=((dev.totem.remnant.mixin.client.SidebarMenuDataAccessor)menu).remnant$dataSlots();
++                    for(int i=0;i<nativeData.size();i++)require(nativeData.get(i).get()==initial.data()[10+i],"Native menu data missing: "+variant);
+                     require(provider.capture(screen,2).isEmpty(),"Projection was rebroadcast");
+                     var slots=new ArrayList<>(initial.slots());var bag=slots.getLast().copy();
+                     var contents=new ArrayList<>(bag.get(DataComponents.CONTAINER).itemCopies().toList());
+                     contents.set(death?255:0,new ItemStack(Items.EMERALD,11));bag.set(DataComponents.CONTAINER,ItemContainerContents.fromItems(contents));slots.set(slots.size()-1,bag);
+-                    var update=new ObserverScreenSnapshot(provider.familyId(),variant,1,2,initial.title(),slots,initial.data(),initial.metadata(),new byte[0]);
++                    var update=new ObserverScreenSnapshot(provider.familyId(),variant,1,2,initial.title(),slots,initial.data(),initial.metadata(),initial.ownerPayload());
+                     handle.applySnapshot(update);handle.applySnapshot(initial);
+                     handle.applySnapshot(new ObserverScreenSnapshot(provider.familyId(),"wrong",1,3,initial.title(),slots,initial.data(),Map.of(),new byte[0]));
+                     require(menu.getSlot(deep).getItem().is(Items.EMERALD)&&menu.getSlot(deep).getItem().getCount()==11,"Exact monotonic update policy failed");
++                    if(menu instanceof MerchantMenu merchant) {
++                        byte[] trailing=Arrays.copyOf(initial.ownerPayload(),initial.ownerPayload().length+1);
++                        for(byte[] invalid:List.of(new byte[]{1},new byte[]{1,33},trailing, new byte[]{2,0})) {
++                            handle.applySnapshot(new ObserverScreenSnapshot(provider.familyId(),variant,1,3,initial.title(),initial.slots(),initial.data(),initial.metadata(),invalid));
++                            require(menu.getSlot(deep).getItem().getCount()==11 && merchant.getOffers().size()==9,"Invalid merchant payload mutated accepted state");
++                        }
++                        var recoverySlots=new ArrayList<>(slots);var recoveryBag=recoverySlots.getLast().copy();
++                        var recoveryContents=new ArrayList<>(recoveryBag.get(DataComponents.CONTAINER).itemCopies().toList());
++                        recoveryContents.set(death?255:0,new ItemStack(Items.EMERALD,13));
++                        recoveryBag.set(DataComponents.CONTAINER,ItemContainerContents.fromItems(recoveryContents));
++                        recoverySlots.set(recoverySlots.size()-1,recoveryBag);
++                        handle.applySnapshot(new ObserverScreenSnapshot(provider.familyId(),variant,1,3,initial.title(),recoverySlots,initial.data(),initial.metadata(),initial.ownerPayload()));
++                        require(menu.getSlot(deep).getItem().getCount()==13,"Invalid payload consumed a valid update sequence");
++                        handle.applySnapshot(new ObserverScreenSnapshot(provider.familyId(),variant,1,2,initial.title(),slots,initial.data(),initial.metadata(),initial.ownerPayload()));
++                        require(menu.getSlot(deep).getItem().getCount()==13,"Stale merchant update restored the previous contents");
++                    }
+                     handle.applyCursor(new ObserverRemoteCursor(2,88,83,176,166,new ItemStack(Items.GOLD_INGOT,3)));
+                     handle.applyCursor(new ObserverRemoteCursor(1,0,0,176,166,ItemStack.EMPTY));
+                     require(menu.getCarried().getCount()==3,"Stale cursor replaced carried item");
+diff --git a/src/gametest/java/dev/totem/remnant/client/SidebarOwnershipRuntimeAssertions.java b/src/gametest/java/dev/totem/remnant/client/SidebarOwnershipRuntimeAssertions.java
+index 7164f56..c2e646c 100644
+--- a/src/gametest/java/dev/totem/remnant/client/SidebarOwnershipRuntimeAssertions.java
++++ b/src/gametest/java/dev/totem/remnant/client/SidebarOwnershipRuntimeAssertions.java
+@@ -15,11 +15,23 @@ final class SidebarOwnershipRuntimeAssertions {
+         Minecraft client=Minecraft.getInstance();var previous=client.gui.screen();
+         Class<?> nativeClient=Class.forName("dev.totem.observer.client.ObserverNativeClient");
+         Class<?> transport=Class.forName("dev.totem.observer.client.ObserverOwnedScreenTransportClient");
+-        Class<?> adapter=Class.forName(source instanceof EnchantmentScreen
+-                ?"dev.totem.observer.client.ObserverNativeEnchantingScreenClient"
+-                :source instanceof ContainerScreen?"dev.totem.observer.client.ObserverNativeScreenClient"
+-                :"dev.totem.observer.client.ObserverNativeCraftingScreenClient");
+-        String openName=source instanceof ContainerScreen?"targetContainerOpen":"targetOpen";
++        String variant=dev.totem.remnant.inventory.BackpackSidebarAdapters.find(source.getMenu()).variant();
++        String adapterName=switch(variant) {
++            case "inventory","crafting" -> "ObserverNativeCraftingScreenClient";
++            case "enchanting" -> "ObserverNativeEnchantingScreenClient";
++            case "chest","hopper","furnace","smoker","blast_furnace" -> "ObserverNativeScreenClient";
++            case "anvil" -> "ObserverNativeAnvilScreenClient";
++            case "merchant" -> "ObserverNativeMerchantScreenClient";
++            case "cartography" -> "ObserverCartographyScreenClient";
++            case "brewing" -> "ObserverBrewingScreenClient";
++            default -> "Observer"+Character.toUpperCase(variant.charAt(0))+variant.substring(1)+"ScreenClient";
++        };
++        Class<?> adapter=Class.forName("dev.totem.observer.client."+adapterName);
++        String openName=switch(variant) {
++            case "chest","hopper" -> "targetContainerOpen";
++            case "furnace","smoker","blast_furnace" -> "targetFurnaceOpen";
++            default -> "targetOpen";
++        };
+         var state=new LinkedHashMap<Field,Object>();
+         for(var pair:List.of(new Object[]{nativeClient,"targetStateEnabled"},new Object[]{nativeClient,"targetScreenCapabilities"},
+                 new Object[]{transport,"providers"},new Object[]{transport,"ownershipScreen"},new Object[]{transport,"ownershipTick"},
+diff --git a/src/gametest/java/dev/totem/remnant/inventory/BackpackWorkstationPanelGameTest.java b/src/gametest/java/dev/totem/remnant/inventory/BackpackWorkstationPanelGameTest.java
+index 8313029..49e9c6c 100644
+--- a/src/gametest/java/dev/totem/remnant/inventory/BackpackWorkstationPanelGameTest.java
++++ b/src/gametest/java/dev/totem/remnant/inventory/BackpackWorkstationPanelGameTest.java
+@@ -20,11 +20,59 @@ import java.util.ArrayList;
+ import java.util.List;
+ 
+ public final class BackpackWorkstationPanelGameTest {
++    @GameTest(maxTicks = 40)
++    public void allNativeAdaptersTransferOrdinaryAndDeathMaterialsWithoutChangingSlots(GameTestHelper helper) {
++        ServerPlayer player = helper.makeMockServerPlayerInLevel();
++        try {
++            int id=60;
++            for (var adapter : BackpackSidebarAdapters.values()) for (boolean death : List.of(false,true)) {
++                player.getInventory().clearContent();
++                var bag=new ItemStack(death?RemnantItemRegistration.DEATH_BACKPACK:RemnantItemRegistration.BACKPACK_BASIC);
++                var material = switch(adapter) {
++                    case FURNACE, BLAST_FURNACE -> Items.RAW_IRON;
++                    case SMOKER -> Items.BEEF;
++                    case ENCHANTING -> Items.LAPIS_LAZULI;
++                    case SMITHING -> Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE;
++                    case GRINDSTONE -> Items.IRON_PICKAXE;
++                    case LOOM -> Items.BANNER.white();
++                    case CARTOGRAPHY -> Items.PAPER;
++                    case BREWING -> Items.GLASS_BOTTLE;
++                    default -> Items.STONE;
++                };
++                var item=new ItemStack(material,adapter==BackpackSidebarAdapters.BREWING?1:Math.min(7,material.getDefaultMaxStackSize()));
++                var stored=new ArrayList<ItemStack>();for(int i=0;i<(death?256:9);i++)stored.add(ItemStack.EMPTY);
++                int deep=death?255:0;stored.set(deep,item.copy());bag.set(DataComponents.CONTAINER,ItemContainerContents.fromItems(stored));
++                player.getInventory().setItem(0,bag);
++                var menu=adapter.createMenu(id++,player.getInventory());player.containerMenu=menu;
++                require(BackpackPanelMenuAccess.supports(menu),"Missing native attachment: "+adapter);
++                var access=(BackpackPanelMenuAccess)menu;access.totem$selectBackpackSlot(0);
++                int start=adapter.nativeSlotCount(menu);
++                require(access.totem$getBackpackPanelSlotStart()==start && menu.slots.size()==start+256,"Changed native boundaries: "+adapter);
++                var physical=menu.getSlot(start+deep);
++                menu.clicked(start+deep,0,ContainerInput.PICKUP,player);
++                require(ItemStack.matches(menu.getCarried(),item),"Sidebar withdrawal failed: "+adapter);
++                int input=adapter==BackpackSidebarAdapters.CRAFTING || adapter==BackpackSidebarAdapters.INVENTORY || adapter==BackpackSidebarAdapters.ENCHANTING || adapter==BackpackSidebarAdapters.CARTOGRAPHY?1:0;
++                menu.clicked(input,0,ContainerInput.PICKUP,player);
++                require(menu.getCarried().isEmpty() && ItemStack.matches(menu.getSlot(input).getItem(),item),"Native input rejected material: "+adapter);
++                menu.clicked(input,0,ContainerInput.PICKUP,player);menu.clicked(start+deep,0,ContainerInput.PICKUP,player);
++                require(menu.getCarried().isEmpty() && ItemStack.matches(physical.getItem(),item),"Returning material lost items: "+adapter);
++                require(ItemStack.matches(menu.quickMoveStack(player,start+deep),item) && physical.getItem().isEmpty(),"Sidebar shift transfer failed: "+adapter);
++                require(menu.getSlot(start+deep)==physical,"Physical slot remapped: "+adapter);
++            }
++            // Hopper vanilla quick-move must never use appended sidebar destinations.
++            player.getInventory().clearContent();var bag=new ItemStack(RemnantItemRegistration.BACKPACK_BASIC);
++            player.getInventory().setItem(0,bag);var hopper=new net.minecraft.world.inventory.HopperMenu(id,player.getInventory());
++            var access=(BackpackPanelMenuAccess)hopper;access.totem$selectBackpackSlot(0);hopper.getSlot(0).set(new ItemStack(Items.DIAMOND,9));
++            require(hopper.quickMoveStack(player,0).getCount()==9 && contents(bag).isEmpty(),"Hopper native shift drained into sidecar");
++            helper.succeed();
++        } finally { player.containerMenu=player.inventoryMenu;player.discard(); }
++    }
++
+     @GameTest(maxTicks = 20)
+     public void adapterRegistryRejectsSubclassesAndPreservesAllChestBoundaries(GameTestHelper helper) {
+         ServerPlayer player = helper.makeMockServerPlayerInLevel();
+         try {
+-            require(BackpackSidebarAdapters.variants().equals(java.util.Set.of("inventory", "crafting", "enchanting", "chest")),
++            require(BackpackSidebarAdapters.variants().size() == 16,
+                     "Registered variants drifted from the native Observer contract");
+             require(BackpackPanelMenuAccess.supports(player.inventoryMenu), "Inventory adapter was not attached");
+             for (int rows = 1; rows <= 6; rows++) {
+diff --git a/src/main/java/dev/totem/remnant/inventory/BackpackSidebarAdapters.java b/src/main/java/dev/totem/remnant/inventory/BackpackSidebarAdapters.java
+index 97fbc77..d912937 100644
+--- a/src/main/java/dev/totem/remnant/inventory/BackpackSidebarAdapters.java
++++ b/src/main/java/dev/totem/remnant/inventory/BackpackSidebarAdapters.java
+@@ -9,14 +9,27 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
+ import net.minecraft.world.inventory.InventoryMenu;
+ import net.minecraft.world.inventory.CraftingMenu;
+ import net.minecraft.world.inventory.EnchantmentMenu;
+-import net.minecraft.world.inventory.ChestMenu;
++import net.minecraft.world.inventory.*;
++import net.minecraft.world.entity.player.Inventory;
+ 
+ /** Explicit, immutable registrations. Subclasses never inherit a sidebar adapter. */
+ public enum BackpackSidebarAdapters {
+     INVENTORY(InventoryMenu.class, "inventory", 46),
+     CRAFTING(CraftingMenu.class, "crafting", 46),
+     ENCHANTING(EnchantmentMenu.class, "enchanting", 38),
+-    CHEST(ChestMenu.class, "chest", -1);
++    CHEST(ChestMenu.class, "chest", -1),
++    FURNACE(FurnaceMenu.class, "furnace", 39),
++    SMOKER(SmokerMenu.class, "smoker", 39),
++    BLAST_FURNACE(BlastFurnaceMenu.class, "blast_furnace", 39),
++    ANVIL(AnvilMenu.class, "anvil", 39),
++    STONECUTTER(StonecutterMenu.class, "stonecutter", 38),
++    SMITHING(SmithingMenu.class, "smithing", 40),
++    GRINDSTONE(GrindstoneMenu.class, "grindstone", 39),
++    LOOM(LoomMenu.class, "loom", 40),
++    CARTOGRAPHY(CartographyTableMenu.class, "cartography", 39),
++    BREWING(BrewingStandMenu.class, "brewing", 41),
++    HOPPER(HopperMenu.class, "hopper", 41),
++    MERCHANT(MerchantMenu.class, "merchant", 39);
+ 
+     private static final Map<Class<?>, BackpackSidebarAdapters> BY_MENU = Arrays.stream(values())
+             .collect(Collectors.toUnmodifiableMap(adapter -> adapter.menuClass, Function.identity()));
+@@ -32,6 +45,28 @@ public enum BackpackSidebarAdapters {
+         this.nativeSlots = nativeSlots;
+     }
+ 
++    /** Uses the real native client menu constructors for detached Observer reconstruction. */
++    public AbstractContainerMenu createMenu(int id, Inventory inventory) {
++        return switch (this) {
++            case INVENTORY -> inventory.player.inventoryMenu;
++            case CRAFTING -> new CraftingMenu(id, inventory);
++            case ENCHANTING -> new EnchantmentMenu(id, inventory);
++            case CHEST -> ChestMenu.threeRows(id, inventory);
++            case FURNACE -> new FurnaceMenu(id, inventory);
++            case SMOKER -> new SmokerMenu(id, inventory);
++            case BLAST_FURNACE -> new BlastFurnaceMenu(id, inventory);
++            case ANVIL -> new AnvilMenu(id, inventory);
++            case STONECUTTER -> new StonecutterMenu(id, inventory);
++            case SMITHING -> new SmithingMenu(id, inventory);
++            case GRINDSTONE -> new GrindstoneMenu(id, inventory);
++            case LOOM -> new LoomMenu(id, inventory);
++            case CARTOGRAPHY -> new CartographyTableMenu(id, inventory);
++            case BREWING -> new BrewingStandMenu(id, inventory);
++            case HOPPER -> new HopperMenu(id, inventory);
++            case MERCHANT -> new MerchantMenu(id, inventory);
++        };
++    }
++
+     public static BackpackSidebarAdapters find(AbstractContainerMenu menu) { return BY_MENU.get(menu.getClass()); }
+     public static Set<String> variants() { return VARIANTS; }
+     public String variant() { return variant; }
+diff --git a/src/main/resources/totem-remnant.mixins.json b/src/main/resources/totem-remnant.mixins.json
+index ff6e0cb..1dfb157 100644
+--- a/src/main/resources/totem-remnant.mixins.json
++++ b/src/main/resources/totem-remnant.mixins.json
+@@ -17,7 +17,16 @@
+     "PlayerDeathBackpackMixin",
+     "ShulkerBoxBlockEntityMixin",
+     "ShulkerBoxSlotMixin",
+-    "SlotPositionMixin"
++    "SlotPositionMixin",
++    "FurnaceMenusBackpackPanelMixin",
++    "CombinerMenusBackpackPanelMixin",
++    "WorkstationMenusBackpackPanelMixin",
++    "BrewingMenusBackpackPanelMixin",
++    "HopperMenusBackpackPanelMixin",
++    "MerchantMenusBackpackPanelMixin",
++    "HopperMenuBackpackQuickMoveMixin"
+   ],
+-  "injectors": { "defaultRequire": 1 }
++  "injectors": {
++    "defaultRequire": 1
++  }
+ }
+diff --git a/src/client/java/dev/totem/remnant/client/screen/SidebarWorkstationState.java b/src/client/java/dev/totem/remnant/client/screen/SidebarWorkstationState.java
+new file mode 100644
+index 0000000..0ca89e7
+--- /dev/null
++++ b/src/client/java/dev/totem/remnant/client/screen/SidebarWorkstationState.java
+@@ -0,0 +1,96 @@
++package dev.totem.remnant.client.screen;
++
++import dev.totem.core.api.v1.client.observer.ObserverScreenSnapshot;
++import dev.totem.remnant.mixin.client.*;
++import io.netty.buffer.Unpooled;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
++import net.minecraft.network.RegistryFriendlyByteBuf;
++import net.minecraft.world.inventory.MerchantMenu;
++import net.minecraft.world.item.trading.MerchantOffers;
++import java.util.Map;
++
++/** Bounded public native state; never captures anvil edit text or other unsent input. */
++final class SidebarWorkstationState {
++    private static final int MAX_OFFERS = 32;
++    private SidebarWorkstationState() { }
++
++    static void capture(AbstractContainerScreen<?> screen, Map<String,String> metadata) {
++        if (screen instanceof SidebarStonecutterScreenAccessor state) {
++            metadata.put("stoneScroll", Float.toString(state.remnant$getScrollOffs()));
++            metadata.put("stoneStart", Integer.toString(state.remnant$getStartIndex()));
++        }
++        if (screen instanceof SidebarLoomScreenAccessor state) {
++            metadata.put("loomScroll", Float.toString(state.remnant$getScrollOffs()));
++            metadata.put("loomStart", Integer.toString(state.remnant$getStartRow()));
++        }
++        if (screen.getMenu() instanceof MerchantMenu menu && screen instanceof SidebarMerchantScreenAccessor state) {
++            metadata.put("tradeSelected", Integer.toString(state.remnant$getShopItem()));
++            metadata.put("tradeScroll", Integer.toString(state.remnant$getScrollOff()));
++            metadata.put("tradeLevel", Integer.toString(menu.getTraderLevel()));
++            metadata.put("tradeXp", Integer.toString(menu.getTraderXp()));
++            metadata.put("tradeProgress", Boolean.toString(menu.showProgressBar()));
++            metadata.put("tradeRestock", Boolean.toString(menu.canRestock()));
++        }
++    }
++
++    static byte[] capturePayload(AbstractContainerScreen<?> screen) {
++        if (!(screen.getMenu() instanceof MerchantMenu menu)) return new byte[0];
++        if (menu.getOffers().size() > MAX_OFFERS) return null;
++        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(256, ObserverScreenSnapshot.MAX_OWNER_PAYLOAD),
++                Minecraft.getInstance().level.registryAccess());
++        try {
++            buffer.writeVarInt(1); // Merchant variant payload format, within remnant_sidebar@1.
++            MerchantOffers.STREAM_CODEC.encode(buffer, menu.getOffers());
++            byte[] result = new byte[buffer.readableBytes()]; buffer.readBytes(result); return result;
++        } catch (RuntimeException invalid) { return null; }
++        finally { buffer.release(); }
++    }
++
++    static boolean applyPayload(AbstractContainerScreen<?> screen, ObserverScreenSnapshot snapshot) {
++        byte[] payload = snapshot.ownerPayload();
++        if (!(screen.getMenu() instanceof MerchantMenu menu)) return payload.length == 0;
++        if (payload.length == 0) return false;
++        var buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(payload), Minecraft.getInstance().level.registryAccess());
++        try {
++            if (buffer.readVarInt() != 1) return false;
++            int position = buffer.readerIndex(); int count = buffer.readVarInt();
++            if (count < 0 || count > MAX_OFFERS) return false;
++            buffer.readerIndex(position);
++            MerchantOffers offers = MerchantOffers.STREAM_CODEC.decode(buffer);
++            if (buffer.isReadable()) return false;
++            menu.setOffers(offers);
++            menu.setMerchantLevel(number(snapshot.metadata(), "tradeLevel", 5));
++            menu.setXp(number(snapshot.metadata(), "tradeXp", Integer.MAX_VALUE));
++            menu.setShowProgressBar(Boolean.parseBoolean(snapshot.metadata().get("tradeProgress")));
++            menu.setCanRestock(Boolean.parseBoolean(snapshot.metadata().get("tradeRestock")));
++            menu.setSelectionHint(number(snapshot.metadata(), "tradeSelected", Math.max(0, offers.size()-1)));
++            return true;
++        } catch (RuntimeException invalid) { return false; }
++        finally { buffer.release(); }
++    }
++
++    static void apply(AbstractContainerScreen<?> screen, Map<String,String> metadata) {
++        if (screen instanceof SidebarStonecutterScreenAccessor state) {
++            state.remnant$setScrollOffs(fraction(metadata, "stoneScroll"));
++            state.remnant$setStartIndex(number(metadata, "stoneStart", 4096));
++        }
++        if (screen instanceof SidebarLoomScreenAccessor state) {
++            state.remnant$setScrollOffs(fraction(metadata, "loomScroll"));
++            state.remnant$setStartRow(number(metadata, "loomStart", 4096));
++        }
++        if (screen.getMenu() instanceof MerchantMenu menu && screen instanceof SidebarMerchantScreenAccessor state) {
++            state.remnant$setShopItem(number(metadata, "tradeSelected", Math.max(0,menu.getOffers().size()-1)));
++            state.remnant$setScrollOff(number(metadata, "tradeScroll", Math.max(0,menu.getOffers().size()-7)));
++        }
++    }
++
++    private static int number(Map<String,String> metadata, String key, int maximum) {
++        try { return Math.clamp(Integer.parseInt(metadata.getOrDefault(key,"0")),0,maximum); }
++        catch (NumberFormatException invalid) { return 0; }
++    }
++    private static float fraction(Map<String,String> metadata, String key) {
++        try { float value=Float.parseFloat(metadata.getOrDefault(key,"0")); return Float.isFinite(value)?Math.clamp(value,0,1):0; }
++        catch (NumberFormatException invalid) { return 0; }
++    }
++}
+diff --git a/src/client/java/dev/totem/remnant/mixin/client/SidebarAnvilInputGuardMixin.java b/src/client/java/dev/totem/remnant/mixin/client/SidebarAnvilInputGuardMixin.java
+new file mode 100644
+index 0000000..69a0618
+--- /dev/null
++++ b/src/client/java/dev/totem/remnant/mixin/client/SidebarAnvilInputGuardMixin.java
+@@ -0,0 +1,15 @@
++package dev.totem.remnant.mixin.client;
++import dev.totem.remnant.client.screen.SidebarProjection;
++import net.minecraft.client.gui.screens.inventory.AnvilScreen;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
++/** Suppress name responders during detached projection init and native slot updates. */
++@Mixin(AnvilScreen.class)
++abstract class SidebarAnvilInputGuardMixin {
++    @Inject(method="onNameChanged", at=@At("HEAD"), cancellable=true)
++    private void remnant$readonlyName(String name, CallbackInfo ci) {
++        if ((Object)this instanceof SidebarProjection) ci.cancel();
++    }
++}
+diff --git a/src/client/java/dev/totem/remnant/mixin/client/SidebarLoomScreenAccessor.java b/src/client/java/dev/totem/remnant/mixin/client/SidebarLoomScreenAccessor.java
+new file mode 100644
+index 0000000..5b53906
+--- /dev/null
++++ b/src/client/java/dev/totem/remnant/mixin/client/SidebarLoomScreenAccessor.java
+@@ -0,0 +1,11 @@
++package dev.totem.remnant.mixin.client;
++import net.minecraft.client.gui.screens.inventory.LoomScreen;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Accessor;
++@Mixin(LoomScreen.class)
++public interface SidebarLoomScreenAccessor {
++    @Accessor("scrollOffs") float remnant$getScrollOffs();
++    @Accessor("scrollOffs") void remnant$setScrollOffs(float value);
++    @Accessor("startRow") int remnant$getStartRow();
++    @Accessor("startRow") void remnant$setStartRow(int value);
++}
+diff --git a/src/client/java/dev/totem/remnant/mixin/client/SidebarMerchantScreenAccessor.java b/src/client/java/dev/totem/remnant/mixin/client/SidebarMerchantScreenAccessor.java
+new file mode 100644
+index 0000000..1331820
+--- /dev/null
++++ b/src/client/java/dev/totem/remnant/mixin/client/SidebarMerchantScreenAccessor.java
+@@ -0,0 +1,11 @@
++package dev.totem.remnant.mixin.client;
++import net.minecraft.client.gui.screens.inventory.MerchantScreen;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Accessor;
++@Mixin(MerchantScreen.class)
++public interface SidebarMerchantScreenAccessor {
++    @Accessor("shopItem") int remnant$getShopItem();
++    @Accessor("shopItem") void remnant$setShopItem(int value);
++    @Accessor("scrollOff") int remnant$getScrollOff();
++    @Accessor("scrollOff") void remnant$setScrollOff(int value);
++}
+diff --git a/src/client/java/dev/totem/remnant/mixin/client/SidebarStonecutterScreenAccessor.java b/src/client/java/dev/totem/remnant/mixin/client/SidebarStonecutterScreenAccessor.java
+new file mode 100644
+index 0000000..362969a
+--- /dev/null
++++ b/src/client/java/dev/totem/remnant/mixin/client/SidebarStonecutterScreenAccessor.java
+@@ -0,0 +1,11 @@
++package dev.totem.remnant.mixin.client;
++import net.minecraft.client.gui.screens.inventory.StonecutterScreen;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.gen.Accessor;
++@Mixin(StonecutterScreen.class)
++public interface SidebarStonecutterScreenAccessor {
++    @Accessor("scrollOffs") float remnant$getScrollOffs();
++    @Accessor("scrollOffs") void remnant$setScrollOffs(float value);
++    @Accessor("startIndex") int remnant$getStartIndex();
++    @Accessor("startIndex") void remnant$setStartIndex(int value);
++}
+diff --git a/src/client/java/dev/totem/remnant/mixin/client/SidebarWorkstationScrollMixin.java b/src/client/java/dev/totem/remnant/mixin/client/SidebarWorkstationScrollMixin.java
+new file mode 100644
+index 0000000..6db97cd
+--- /dev/null
++++ b/src/client/java/dev/totem/remnant/mixin/client/SidebarWorkstationScrollMixin.java
+@@ -0,0 +1,15 @@
++package dev.totem.remnant.mixin.client;
++import dev.totem.remnant.client.screen.BackpackSidebarLayout;
++import net.minecraft.client.gui.screens.inventory.*;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++/** Native scrolling overrides must give the hovered backpack its own scroll first. */
++@Mixin({MerchantScreen.class, StonecutterScreen.class, LoomScreen.class})
++abstract class SidebarWorkstationScrollMixin {
++    @Inject(method="mouseScrolled", at=@At("HEAD"), cancellable=true)
++    private void remnant$sidebarScroll(double x,double y,double dx,double dy,CallbackInfoReturnable<Boolean> ci) {
++        if (((BackpackSidebarLayout)this).remnant$scrollPanel(x,y,dx,dy)) ci.setReturnValue(true);
++    }
++}
+diff --git a/src/main/java/dev/totem/remnant/mixin/BrewingMenusBackpackPanelMixin.java b/src/main/java/dev/totem/remnant/mixin/BrewingMenusBackpackPanelMixin.java
+new file mode 100644
+index 0000000..823e4a3
+--- /dev/null
++++ b/src/main/java/dev/totem/remnant/mixin/BrewingMenusBackpackPanelMixin.java
+@@ -0,0 +1,34 @@
++package dev.totem.remnant.mixin;
++
++import dev.totem.remnant.inventory.BackpackPanelAttachment;
++import dev.totem.remnant.inventory.BackpackPanelMenuAccess;
++import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.inventory.AbstractContainerMenu;
++import net.minecraft.world.inventory.*;
++import net.minecraft.world.item.ItemStack;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Unique;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** Native lifecycle adapter; all sidebar operations live in the shared attachment. */
++@Mixin({BrewingStandMenu.class})
++abstract class BrewingMenusBackpackPanelMixin implements BackpackPanelMenuAccess {
++    @Unique private BackpackPanelAttachment totem$panelAttachment;
++
++    @Inject(method = "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/Container;Lnet/minecraft/world/inventory/ContainerData;)V", at = @At("TAIL"))
++    private void totem$attachPanel(CallbackInfo callback) {
++        if (totem$panelAttachment == null)
++            totem$panelAttachment = BackpackPanelAttachment.attach((AbstractContainerMenu) (Object) this);
++    }
++
++    @Override public BackpackPanelAttachment totem$getBackpackPanelAttachment() { return totem$panelAttachment; }
++
++    @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
++    private void totem$quickMovePanel(Player player, int slotIndex, CallbackInfoReturnable<ItemStack> callback) {
++        if (totem$panelAttachment != null && totem$panelAttachment.contains(slotIndex))
++            callback.setReturnValue(totem$panelAttachment.quickMove(player, slotIndex));
++    }
++}
+diff --git a/src/main/java/dev/totem/remnant/mixin/CombinerMenusBackpackPanelMixin.java b/src/main/java/dev/totem/remnant/mixin/CombinerMenusBackpackPanelMixin.java
+new file mode 100644
+index 0000000..ee8ca77
+--- /dev/null
++++ b/src/main/java/dev/totem/remnant/mixin/CombinerMenusBackpackPanelMixin.java
+@@ -0,0 +1,34 @@
++package dev.totem.remnant.mixin;
++
++import dev.totem.remnant.inventory.BackpackPanelAttachment;
++import dev.totem.remnant.inventory.BackpackPanelMenuAccess;
++import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.inventory.AbstractContainerMenu;
++import net.minecraft.world.inventory.*;
++import net.minecraft.world.item.ItemStack;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Unique;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** Native lifecycle adapter; all sidebar operations live in the shared attachment. */
++@Mixin({ItemCombinerMenu.class})
++abstract class CombinerMenusBackpackPanelMixin implements BackpackPanelMenuAccess {
++    @Unique private BackpackPanelAttachment totem$panelAttachment;
++
++    @Inject(method = "<init>(Lnet/minecraft/world/inventory/MenuType;ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/inventory/ContainerLevelAccess;Lnet/minecraft/world/inventory/ItemCombinerMenuSlotDefinition;)V", at = @At("TAIL"))
++    private void totem$attachPanel(CallbackInfo callback) {
++        if (totem$panelAttachment == null)
++            totem$panelAttachment = BackpackPanelAttachment.attach((AbstractContainerMenu) (Object) this);
++    }
++
++    @Override public BackpackPanelAttachment totem$getBackpackPanelAttachment() { return totem$panelAttachment; }
++
++    @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
++    private void totem$quickMovePanel(Player player, int slotIndex, CallbackInfoReturnable<ItemStack> callback) {
++        if (totem$panelAttachment != null && totem$panelAttachment.contains(slotIndex))
++            callback.setReturnValue(totem$panelAttachment.quickMove(player, slotIndex));
++    }
++}
+diff --git a/src/main/java/dev/totem/remnant/mixin/FurnaceMenusBackpackPanelMixin.java b/src/main/java/dev/totem/remnant/mixin/FurnaceMenusBackpackPanelMixin.java
+new file mode 100644
+index 0000000..e994ffe
+--- /dev/null
++++ b/src/main/java/dev/totem/remnant/mixin/FurnaceMenusBackpackPanelMixin.java
+@@ -0,0 +1,34 @@
++package dev.totem.remnant.mixin;
++
++import dev.totem.remnant.inventory.BackpackPanelAttachment;
++import dev.totem.remnant.inventory.BackpackPanelMenuAccess;
++import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.inventory.AbstractContainerMenu;
++import net.minecraft.world.inventory.*;
++import net.minecraft.world.item.ItemStack;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Unique;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** Native lifecycle adapter; all sidebar operations live in the shared attachment. */
++@Mixin({AbstractFurnaceMenu.class})
++abstract class FurnaceMenusBackpackPanelMixin implements BackpackPanelMenuAccess {
++    @Unique private BackpackPanelAttachment totem$panelAttachment;
++
++    @Inject(method = "<init>(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/inventory/RecipeBookType;ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/Container;Lnet/minecraft/world/inventory/ContainerData;)V", at = @At("TAIL"))
++    private void totem$attachPanel(CallbackInfo callback) {
++        if (totem$panelAttachment == null)
++            totem$panelAttachment = BackpackPanelAttachment.attach((AbstractContainerMenu) (Object) this);
++    }
++
++    @Override public BackpackPanelAttachment totem$getBackpackPanelAttachment() { return totem$panelAttachment; }
++
++    @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
++    private void totem$quickMovePanel(Player player, int slotIndex, CallbackInfoReturnable<ItemStack> callback) {
++        if (totem$panelAttachment != null && totem$panelAttachment.contains(slotIndex))
++            callback.setReturnValue(totem$panelAttachment.quickMove(player, slotIndex));
++    }
++}
+diff --git a/src/main/java/dev/totem/remnant/mixin/HopperMenuBackpackQuickMoveMixin.java b/src/main/java/dev/totem/remnant/mixin/HopperMenuBackpackQuickMoveMixin.java
+new file mode 100644
+index 0000000..567d144
+--- /dev/null
++++ b/src/main/java/dev/totem/remnant/mixin/HopperMenuBackpackQuickMoveMixin.java
+@@ -0,0 +1,20 @@
++package dev.totem.remnant.mixin;
++
++import dev.totem.remnant.inventory.BackpackPanelMenuAccess;
++import net.minecraft.world.inventory.HopperMenu;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.ModifyArg;
++
++/** Appended panel slots must not become native chest shift-click destinations. */
++@Mixin(HopperMenu.class)
++abstract class HopperMenuBackpackQuickMoveMixin {
++    @ModifyArg(method = "quickMoveStack", at = @At(value = "INVOKE", target =
++            "Lnet/minecraft/world/inventory/HopperMenu;moveItemStackTo(Lnet/minecraft/world/item/ItemStack;IIZ)Z"), index = 2)
++    private int totem$boundNativeDestinations(int end) {
++        HopperMenu menu = (HopperMenu)(Object)this;
++        if (BackpackPanelMenuAccess.supports(menu) && (Object)this instanceof BackpackPanelMenuAccess access)
++            return Math.min(end, access.totem$getBackpackPanelSlotStart());
++        return end;
++    }
++}
+diff --git a/src/main/java/dev/totem/remnant/mixin/HopperMenusBackpackPanelMixin.java b/src/main/java/dev/totem/remnant/mixin/HopperMenusBackpackPanelMixin.java
+new file mode 100644
+index 0000000..fea4c9d
+--- /dev/null
++++ b/src/main/java/dev/totem/remnant/mixin/HopperMenusBackpackPanelMixin.java
+@@ -0,0 +1,34 @@
++package dev.totem.remnant.mixin;
++
++import dev.totem.remnant.inventory.BackpackPanelAttachment;
++import dev.totem.remnant.inventory.BackpackPanelMenuAccess;
++import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.inventory.AbstractContainerMenu;
++import net.minecraft.world.inventory.*;
++import net.minecraft.world.item.ItemStack;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Unique;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** Native lifecycle adapter; all sidebar operations live in the shared attachment. */
++@Mixin({HopperMenu.class})
++abstract class HopperMenusBackpackPanelMixin implements BackpackPanelMenuAccess {
++    @Unique private BackpackPanelAttachment totem$panelAttachment;
++
++    @Inject(method = "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/Container;)V", at = @At("TAIL"))
++    private void totem$attachPanel(CallbackInfo callback) {
++        if (totem$panelAttachment == null)
++            totem$panelAttachment = BackpackPanelAttachment.attach((AbstractContainerMenu) (Object) this);
++    }
++
++    @Override public BackpackPanelAttachment totem$getBackpackPanelAttachment() { return totem$panelAttachment; }
++
++    @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
++    private void totem$quickMovePanel(Player player, int slotIndex, CallbackInfoReturnable<ItemStack> callback) {
++        if (totem$panelAttachment != null && totem$panelAttachment.contains(slotIndex))
++            callback.setReturnValue(totem$panelAttachment.quickMove(player, slotIndex));
++    }
++}
+diff --git a/src/main/java/dev/totem/remnant/mixin/MerchantMenusBackpackPanelMixin.java b/src/main/java/dev/totem/remnant/mixin/MerchantMenusBackpackPanelMixin.java
+new file mode 100644
+index 0000000..c280d28
+--- /dev/null
++++ b/src/main/java/dev/totem/remnant/mixin/MerchantMenusBackpackPanelMixin.java
+@@ -0,0 +1,34 @@
++package dev.totem.remnant.mixin;
++
++import dev.totem.remnant.inventory.BackpackPanelAttachment;
++import dev.totem.remnant.inventory.BackpackPanelMenuAccess;
++import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.inventory.AbstractContainerMenu;
++import net.minecraft.world.inventory.*;
++import net.minecraft.world.item.ItemStack;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Unique;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** Native lifecycle adapter; all sidebar operations live in the shared attachment. */
++@Mixin({MerchantMenu.class})
++abstract class MerchantMenusBackpackPanelMixin implements BackpackPanelMenuAccess {
++    @Unique private BackpackPanelAttachment totem$panelAttachment;
++
++    @Inject(method = "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/item/trading/Merchant;)V", at = @At("TAIL"))
++    private void totem$attachPanel(CallbackInfo callback) {
++        if (totem$panelAttachment == null)
++            totem$panelAttachment = BackpackPanelAttachment.attach((AbstractContainerMenu) (Object) this);
++    }
++
++    @Override public BackpackPanelAttachment totem$getBackpackPanelAttachment() { return totem$panelAttachment; }
++
++    @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
++    private void totem$quickMovePanel(Player player, int slotIndex, CallbackInfoReturnable<ItemStack> callback) {
++        if (totem$panelAttachment != null && totem$panelAttachment.contains(slotIndex))
++            callback.setReturnValue(totem$panelAttachment.quickMove(player, slotIndex));
++    }
++}
+diff --git a/src/main/java/dev/totem/remnant/mixin/WorkstationMenusBackpackPanelMixin.java b/src/main/java/dev/totem/remnant/mixin/WorkstationMenusBackpackPanelMixin.java
+new file mode 100644
+index 0000000..e1e3c15
+--- /dev/null
++++ b/src/main/java/dev/totem/remnant/mixin/WorkstationMenusBackpackPanelMixin.java
+@@ -0,0 +1,34 @@
++package dev.totem.remnant.mixin;
++
++import dev.totem.remnant.inventory.BackpackPanelAttachment;
++import dev.totem.remnant.inventory.BackpackPanelMenuAccess;
++import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.inventory.AbstractContainerMenu;
++import net.minecraft.world.inventory.*;
++import net.minecraft.world.item.ItemStack;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Unique;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
++
++/** Native lifecycle adapter; all sidebar operations live in the shared attachment. */
++@Mixin({StonecutterMenu.class,GrindstoneMenu.class,LoomMenu.class,CartographyTableMenu.class})
++abstract class WorkstationMenusBackpackPanelMixin implements BackpackPanelMenuAccess {
++    @Unique private BackpackPanelAttachment totem$panelAttachment;
++
++    @Inject(method = "<init>(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/inventory/ContainerLevelAccess;)V", at = @At("TAIL"))
++    private void totem$attachPanel(CallbackInfo callback) {
++        if (totem$panelAttachment == null)
++            totem$panelAttachment = BackpackPanelAttachment.attach((AbstractContainerMenu) (Object) this);
++    }
++
++    @Override public BackpackPanelAttachment totem$getBackpackPanelAttachment() { return totem$panelAttachment; }
++
++    @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
++    private void totem$quickMovePanel(Player player, int slotIndex, CallbackInfoReturnable<ItemStack> callback) {
++        if (totem$panelAttachment != null && totem$panelAttachment.contains(slotIndex))
++            callback.setReturnValue(totem$panelAttachment.quickMove(player, slotIndex));
++    }
++}

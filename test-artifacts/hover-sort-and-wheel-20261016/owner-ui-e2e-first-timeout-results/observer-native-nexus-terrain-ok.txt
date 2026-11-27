@@ -1,0 +1,1 @@
+Authoritative base and sparse terrain arrived through the session-authorized vanilla packet queue.

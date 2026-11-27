@@ -1,0 +1,65 @@
+{
+  "status": "complete",
+  "task_id": "ee70b29e-c131-43b4-b0c6-f9dc5161c01d",
+  "remnant": {
+    "repo": "/home/thomas/workspace/TotemRemnant",
+    "branch": "master",
+    "release_source": "82ba009be7f97ef7b27b84be379356a92db37e3a",
+    "head": "917cc27ef8023b8b144ae91139ec95958090a33c",
+    "version": "0.2.29",
+    "build_run": 38873166692,
+    "publish_run": 38873166675,
+    "version_id": "VEgF5WBM",
+    "published": true,
+    "build_artifact_id": 12034336996,
+    "publication": {
+      "version": "0.2.29",
+      "modrinth_version_id": "VEgF5WBM",
+      "sha512": "2c56db951b643e4e17046e9c32310e73f8dda83ca4e6a06d2f26cdfb7627ee664c4143bed19572fbbc5633984b6af43f0c081b7ad1109a3550e7481a384ff930",
+      "verified_by_run": "38873166675",
+      "source_commit": "82ba009be7f97ef7b27b84be379356a92db37e3a",
+      "project_status": "approved"
+    },
+    "dirty_tracked": false
+  },
+  "observer": {
+    "repo": "/tmp/observer-remnant-sidebar-integration",
+    "branch": "main",
+    "release_source": "cb8164b3f36d3d3a32dec6cc63e546dd021c1853",
+    "version": "0.1.7",
+    "build_run": 38873888609,
+    "runtime_run": 38873888397,
+    "e2e_run": 38873888475,
+    "push_validation_run": 38873888428,
+    "publish_run": 38873921360,
+    "published": true,
+    "all_exact_source_gates": "PASS Build38873888609 Runtime38873888397 FullE2E38873888475",
+    "publish_watch_session": null,
+    "head": "91f2f8aa773ad20f25a8e39e0e43aa1b4ade60c2",
+    "build_artifact_id": 12034168011,
+    "publication": {
+      "version": "0.1.7",
+      "project_id": "9uSvHWrC",
+      "project_status": "processing",
+      "requested_status": "approved",
+      "sha512": "36cbd8326de94a6eacdda1bc20423f8fc342a46da44a0c1e092ce3781c469c8ae76057b59e98dd809f8362e351139869b84763badde63a46a0cff835c895a0ff",
+      "file": "totem-observer-0.1.7.jar",
+      "upload_team_permission": true,
+      "existing_identical_version": false,
+      "dry_run": false,
+      "token_version_create_scope": "verified_by_upload",
+      "modrinth_version_id": "2tt3pe3R",
+      "verified_by_run": "38873921360",
+      "release_ref": "cb8164b3f36d3d3a32dec6cc63e546dd021c1853"
+    },
+    "dirty_tracked": false,
+    "review_status": "Uploaded and requested public approval; Modrinth processing"
+  },
+  "review": "Both release candidates independently cleared by /root/safe_actions_review;154/329 production classes identical to validated jars; source/JAR preflights passed.",
+  "pending": [],
+  "preserve": [
+    "Original dirty Observer feat/world-debug-scene-slice checkout",
+    "Existing Remnant test-artifacts"
+  ],
+  "known": "Previously local account-v1 failure1008 did not reproduce in required full exact-source CI E2E, which passed."
+}

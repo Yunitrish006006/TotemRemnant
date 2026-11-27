@@ -1,0 +1,38 @@
+{
+  "task_id": "de3da7e2-614f-40e2-babe-2b2978979a4d",
+  "status": "complete",
+  "scope": "Sidebar and right-click backpack storage regions sort their entire contents; icon-only selection preview. No release.",
+  "repo": "/home/thomas/workspace/TotemRemnant",
+  "branch": "fix/sidebar-region-sort",
+  "head": "3d9b000561284cf38943177ef752483cf6b1a80c",
+  "files": {
+    "README.md": "56df780c4d1e53af8eeec396cba3352389858432104de368e66c99e2dde9ac32",
+    "src/client/java/dev/totem/remnant/client/ClientBackpackTooltip.java": "21a8663ab61df659902d4877c25383adea000195a0004aa514a64a442610d28b",
+    "src/client/java/dev/totem/remnant/client/integration/RemnantSortClientProvider.java": "c3078289daf142f839ec7dbf1f2ab2ba0219e9454ed9ec7d98df6d7d3ec9798b",
+    "src/client/java/dev/totem/remnant/client/screen/BackpackScreen.java": "1056c5875ff0fc9229a9af2fd36a7919d1a89efc3a9e24daa37053d7d326ceb5",
+    "src/client/java/dev/totem/remnant/client/screen/BackpackSidebarLayout.java": "4e28661013e9db3d303cf7d7e527e26be53b708ae9e8b5514056954e893f5d91",
+    "src/client/java/dev/totem/remnant/mixin/client/BackpackItemMouseActionMixin.java": "6035e2e50b45fa645f728cf137ba1faff17e73ee30e22bd5a62d0e85c1576dd1",
+    "src/client/java/dev/totem/remnant/mixin/client/InventoryScreenBackpackPanelMixin.java": "f9604e282011be6f302ac40310ac2c6997a1a473975a6103799f6b50c2384c6f",
+    "src/gametest/java/dev/totem/remnant/client/BackpackBundleClientGameTest.java": "b3af4cc060df32c70804e3d374bf6496729c1df842d61003d57c457e56dd193d",
+    "src/main/java/dev/totem/remnant/item/TieredBackpackItem.java": "9b5ad7b6661eaca06563554a5f84ba7f7b4593c721d0af20306a15864c7fee35",
+    "src/gametest/java/dev/totem/remnant/client/BackpackSidebarSortClientAssertions.java": "39423c2414dbaafd2eae79dd7d264009c5b4e68bf6059cd32a0268f55533c9c5",
+    "src/gametest/java/dev/totem/remnant/client/BackpackOpenSortClientAssertions.java": "ff02464fa346b7a47daec067092f843820fbe5287f17c3f7f8d70f2207e478dd"
+  },
+  "validation": [
+    "Initial test/assemble/compileGametestJava passed before added open-backpack cases",
+    "Independent code/target/security review no blockers; runtime and visuals pending",
+    "Test fixture compile cast corrected for final BackpackScreen runtime-mixin interface.",
+    "Final test/assemble/compileGametestJava PASS1m12s; no-VT production client currently active.",
+    "No-VT actual sidebar occupied/empty/header/frame inventory+crafting8cases and opened ordinary storage3cases passed; player-region wait expected dirt despite existing matching auto-deposit. Fixture changed to nonmatching cobblestone to isolate region sorting; production unchanged.",
+    "All 59 inventory/network/death/upgrade classes match released89-server-tested baseline exactly; server sorting/root-binding/persistence algorithms unchanged.",
+    "PASS final no-VT client4m58s, all sidebar/openUI/wheel/readonly/server counts",
+    "PASS final VT0.1.31 client4m32s, actual configurable native middle-click path and all cases",
+    "Independent code and native screenshot review: no blockers; no added selection/control/footer text",
+    "PASS scoped owner UI three-JVM pipeline93580 exit0;314 progress/success markers, both clients complete and server cleanup; no failures. Private bounded timeout profile and account-admission fixture exclusion retained. README wording clarified afterward; no JAR/code changes."
+  ],
+  "pending": [],
+  "script": "/tmp/remnant-sidebar-region-validate.sh",
+  "validation_session": null,
+  "tool_checkpoint": "Checkpoint near40 calls; preserve prior evidence; rerun final client pipeline after fixture-only correction.",
+  "completed_at_utc": "2026-10-16T17:13:20.238099+00:00"
+}

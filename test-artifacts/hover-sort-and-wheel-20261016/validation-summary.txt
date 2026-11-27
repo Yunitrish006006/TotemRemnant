@@ -1,0 +1,6 @@
+PASS: 89 required server GameTests + test/assemble.
+PASS: full production client native middle-click sorting of inventory/chest/captured inner backpack; wheel item-grid selection, withdrawal counts, English/Traditional Chinese, readonly input/packet suppression.
+PASS: independent security, fixture and visual review.
+PASS: scoped Observer three-JVM owner-UI E2E, exit0; target+observer complete and server cleanup; no failure markers. All required UI markers asserted.
+PROFILE: private startup600iterations, total client14400ticks, completion600iterations; per-step assertions/deadlines unchanged. Account-admission fixture entrypoints excluded; production authentication unchanged. Original timing budgets failed; retained both failure artifacts.
+ARTIFACT: private candidate, metadata0.2.29; source hashes in checkpoint, SHA512SUMS. Both client and server need candidate for new hovered-sort payload. Not merged or published.

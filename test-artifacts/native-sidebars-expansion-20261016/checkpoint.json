@@ -1,0 +1,97 @@
+{
+  "task": "Extend Remnant native sidebar to12 additional menus,16 total",
+  "allocation_task_id": "160d7f3f-31c4-4262-a30f-08ea1785fdeb",
+  "repos": [
+    {
+      "repo": "/home/thomas/workspace/TotemRemnant",
+      "branch": "feature/backpack-workstation-sidebars",
+      "head": "022003cc4504e1d33186d23faf0dbd71cfd0db8f",
+      "changed": [
+        "docs/backpack-sidebar-adapters.md",
+        "src/client/java/dev/totem/remnant/client/screen/BackpackSidebarLayout.java",
+        "src/client/java/dev/totem/remnant/client/screen/RemnantSidebarObserverScreenProvider.java",
+        "src/client/java/dev/totem/remnant/client/screen/SidebarNativeScreens.java",
+        "src/client/java/dev/totem/remnant/mixin/client/InventoryScreenBackpackPanelMixin.java",
+        "src/client/resources/totem-remnant.client.mixins.json",
+        "src/gametest/java/dev/totem/remnant/client/BackpackSidebarObserverClientGameTest.java",
+        "src/gametest/java/dev/totem/remnant/client/SidebarOwnershipRuntimeAssertions.java",
+        "src/gametest/java/dev/totem/remnant/inventory/BackpackWorkstationPanelGameTest.java",
+        "src/main/java/dev/totem/remnant/inventory/BackpackSidebarAdapters.java",
+        "src/main/resources/totem-remnant.mixins.json"
+      ],
+      "new_source": [
+        "src/client/java/dev/totem/remnant/client/screen/SidebarWorkstationState.java",
+        "src/client/java/dev/totem/remnant/mixin/client/SidebarAnvilInputGuardMixin.java",
+        "src/client/java/dev/totem/remnant/mixin/client/SidebarLoomScreenAccessor.java",
+        "src/client/java/dev/totem/remnant/mixin/client/SidebarMerchantScreenAccessor.java",
+        "src/client/java/dev/totem/remnant/mixin/client/SidebarStonecutterScreenAccessor.java",
+        "src/client/java/dev/totem/remnant/mixin/client/SidebarWorkstationScrollMixin.java",
+        "src/main/java/dev/totem/remnant/mixin/BrewingMenusBackpackPanelMixin.java",
+        "src/main/java/dev/totem/remnant/mixin/CombinerMenusBackpackPanelMixin.java",
+        "src/main/java/dev/totem/remnant/mixin/FurnaceMenusBackpackPanelMixin.java",
+        "src/main/java/dev/totem/remnant/mixin/HopperMenuBackpackQuickMoveMixin.java",
+        "src/main/java/dev/totem/remnant/mixin/HopperMenusBackpackPanelMixin.java",
+        "src/main/java/dev/totem/remnant/mixin/MerchantMenusBackpackPanelMixin.java",
+        "src/main/java/dev/totem/remnant/mixin/WorkstationMenusBackpackPanelMixin.java"
+      ]
+    },
+    {
+      "repo": "/tmp/observer-remnant-sidebar-integration",
+      "branch": "feature/remnant-workstation-sidebars",
+      "head": "7212f71b2dc0aab24347e4b1b01cda64ebaa2e9c",
+      "changed": [
+        "src/e2e/java/dev/totem/observer/e2e/ObserverRemnantSidebarE2eBridge.java",
+        "src/main/java/dev/totem/observer/client/ObserverBrewingScreenClient.java",
+        "src/main/java/dev/totem/observer/client/ObserverCartographyScreenClient.java",
+        "src/main/java/dev/totem/observer/client/ObserverGrindstoneScreenClient.java",
+        "src/main/java/dev/totem/observer/client/ObserverLoomScreenClient.java",
+        "src/main/java/dev/totem/observer/client/ObserverNativeAnvilScreenClient.java",
+        "src/main/java/dev/totem/observer/client/ObserverNativeMerchantScreenClient.java",
+        "src/main/java/dev/totem/observer/client/ObserverSmithingScreenClient.java",
+        "src/main/java/dev/totem/observer/client/ObserverStonecutterScreenClient.java",
+        "src/main/java/dev/totem/observer/client/ObserverVanillaSlotBoundary.java"
+      ],
+      "new_source": []
+    }
+  ],
+  "server_session": null,
+  "observer_build_session": null,
+  "reviewer": "/root/safe_actions_review",
+  "logs": [
+    "/tmp/remnant-expanded-server.log",
+    "/tmp/observer-expanded-build.log"
+  ],
+  "completed": [
+    "menu hooks and hopper clamp",
+    "native readonly Screens",
+    "merchant offers codec and scroll state",
+    "anvil result-name redaction/input guard",
+    "Observer sender ownership and native slot boundaries",
+    "32variant local/three-JVM tests",
+    "final source hashes verified and candidate jars/source patches saved to workspace"
+  ],
+  "pending": [],
+  "scope": "No release/version change; preserve old Remnant untracked evidence and original dirty Observer checkout",
+  "known_unrelated": "Previous full E2E account-v1 admission failed1008. Do not weaken production auth; owner-UI fixture profile excludes that unrelated test and must be labelled scoped.",
+  "validation": {
+    "observer_build": "PASS test assemble with explicit Core0.7.23",
+    "server": "PASS83 required GameTests + test/assemble/compileGametestJava",
+    "review": "No production blockers; added malformed merchant payload/truncation/over32/trailing/version/sequence recovery regression; anvil initial/later packet and draft-redaction fixtures strengthened",
+    "merchant_sequence_regression": "PASS valid sequence3 emerald13 retained after stale sequence2 in present/absent runtime profiles",
+    "client_present": "PASS32readonly variants and native workstation interaction profile with matching Observer candidate",
+    "visual": "Inspected1280x720 native Merchant/death and Anvil/death screenshots: no frame overlap; rename draft absent.",
+    "client_absent": "PASS32readonly variants and native workstation interaction profile without Observer",
+    "restart": "PASS seed + verify in separate JVMs",
+    "e2e_first_run": "All32sidebars initial/update/close+screenshots succeeded; global3600client-tick fixture timeout later at Nexus registration. Full scoped completion failed, retained timeout evidence.",
+    "e2e_retry": "PASS scoped three JVM UI run:32 sidebar PNGs, initial/update/close, all completion markers; unrelated account admission fixture excluded"
+  },
+  "status": "complete",
+  "review": "No blockers; merchant distinct13 regression and bounded E2E case-count budget reviewed.",
+  "resume_scripts": [
+    "/tmp/remnant-expanded-gates.sh"
+  ],
+  "active_jobs": [],
+  "source_manifest": "/tmp/remnant-expanded-source-manifest.json",
+  "validation_session": null,
+  "phase": "validated"
+}

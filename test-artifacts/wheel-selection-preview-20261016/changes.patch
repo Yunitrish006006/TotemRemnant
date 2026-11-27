@@ -1,0 +1,249 @@
+diff --git a/src/client/java/dev/totem/remnant/client/TotemRemnantClient.java b/src/client/java/dev/totem/remnant/client/TotemRemnantClient.java
+index 20d47f9..10e6f27 100644
+--- a/src/client/java/dev/totem/remnant/client/TotemRemnantClient.java
++++ b/src/client/java/dev/totem/remnant/client/TotemRemnantClient.java
+@@ -20,6 +20,9 @@ import java.util.Map;
+ public final class TotemRemnantClient implements ClientModInitializer {
+     @Override
+     public void onInitializeClient() {
++        net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback.EVENT.register(component ->
++                component instanceof dev.totem.remnant.item.BackpackTooltip backpack
++                        ? new ClientBackpackTooltip(backpack) : null);
+         RemnantManualRecipeCache.register();
+         RemnantManualPageOverlay.register();
+         ClientPlayNetworking.registerGlobalReceiver(
+diff --git a/src/gametest/java/dev/totem/remnant/client/BackpackBundleClientGameTest.java b/src/gametest/java/dev/totem/remnant/client/BackpackBundleClientGameTest.java
+index 1dbb73a..d01df1f 100644
+--- a/src/gametest/java/dev/totem/remnant/client/BackpackBundleClientGameTest.java
++++ b/src/gametest/java/dev/totem/remnant/client/BackpackBundleClientGameTest.java
+@@ -3,6 +3,7 @@ package dev.totem.remnant.client;
+ import dev.totem.core.api.v1.client.observer.*;
+ import dev.totem.remnant.client.screen.RemnantBackpackObserverScreenProvider;
+ import dev.totem.remnant.inventory.BackpackItemInteraction;
++import dev.totem.remnant.item.BackpackTooltip;
+ import dev.totem.remnant.registry.RemnantDataComponents;
+ import dev.totem.remnant.registry.RemnantItemRegistration;
+ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+@@ -39,10 +40,13 @@ public final class BackpackBundleClientGameTest implements FabricClientGameTest
+             move(context, 36); context.getInput().scroll(0, 1);
+             context.waitFor(client -> client.player.getInventory().getItem(0).has(RemnantDataComponents.SELECTED_ITEM));
+             int first = context.computeOnClient(client -> client.player.getInventory().getItem(0).get(RemnantDataComponents.SELECTED_ITEM));
++            context.runOnClient(client -> verifyPreview(client.player.getInventory().getItem(0)));
++            context.takeScreenshot("backpack-bundle-wheel-first-selection");
+             context.getInput().scroll(0, 1);
+             context.waitFor(client -> client.player.getInventory().getItem(0).has(RemnantDataComponents.SELECTED_ITEM)
+                     && client.player.getInventory().getItem(0).get(RemnantDataComponents.SELECTED_ITEM) != first);
+             ItemStack chosen = context.computeOnClient(client -> BackpackItemInteraction.selectedStack(client.player.getInventory().getItem(0)));
++            context.runOnClient(client -> verifyPreview(client.player.getInventory().getItem(0)));
+             context.takeScreenshot("backpack-bundle-wheel-selection");
+             context.getInput().pressMouse(3);
+             context.waitFor(client -> ItemStack.matches(client.player.containerMenu.getCarried(), chosen));
+@@ -110,11 +114,96 @@ public final class BackpackBundleClientGameTest implements FabricClientGameTest
+                 actions.onMouseScrolled(0, 1, 9, slot.getItem()); actions.onStopHovering(slot);
+                 require(ObserverPacketProbe.sends() == 0 && ItemStack.matches(before, slot.getItem()),
+                         "Observer wheel mutated stack or sent a packet");
++                verifyPreview(slot.getItem());
++                var updated = slot.getItem().copy(); BackpackItemInteraction.select(updated, 1);
++                var slots = new ArrayList<ItemStack>(screen.getMenu().getItems()); slots.set(9, updated);
++                handle.applySnapshot(new ObserverScreenSnapshot("remnant_backpack", "", 1, 2,
++                        Component.literal("Backpack"), slots, new int[]{1, 1}, Map.of(), new byte[0]));
++                verifyPreview(slot.getItem());
++                require(BackpackItemInteraction.selected(slot.getItem()) == 1 && ObserverPacketProbe.sends() == 0,
++                        "Observer tooltip did not follow remote selection without packets");
+             });
+             context.takeScreenshot("backpack-bundle-observer-read-only");
+             context.runOnClient(client -> client.setScreenAndShow(null));
++            verifyLaterPage(context, world);
+         }
+     }
++    private static void verifyPreview(ItemStack bag) {
++        var image = bag.getItem().getTooltipImage(bag).orElseThrow();
++        require(image instanceof BackpackTooltip, "Missing backpack contents tooltip");
++        var preview = (BackpackTooltip) image;
++        require(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.create(image)
++                instanceof ClientBackpackTooltip, "Backpack tooltip renderer not registered");
++        require(ItemStack.matches(preview.items().get(preview.selectedIndex()).create(),
++                BackpackItemInteraction.selectedStack(bag)), "Highlighted item differs from right-click withdrawal");
++        require(preview.selectedIndex() >= preview.firstShownIndex()
++                && preview.selectedIndex() < preview.firstShownIndex() + preview.shownItems().size(),
++                "Selected item is hidden outside preview page");
++        require(preview.shownItems().size() <= BackpackTooltip.PAGE_SIZE, "Unbounded tooltip grid");
++    }
++
++    private static void verifyLaterPage(ClientGameTestContext context,
++            net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext world) {
++        world.getServer().runOnServer(server -> {
++            var player = server.getPlayerList().getPlayers().getFirst();
++            var bag = new ItemStack(RemnantItemRegistration.BACKPACK_STANDARD);
++            var items = new ArrayList<ItemStack>();
++            for (int i = 0; i < 18; i++) items.add(i == 0 || i == 5 ? ItemStack.EMPTY
++                    : new ItemStack(i == 17 ? Items.NETHER_STAR : Items.DIAMOND, i + 1));
++            bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
++            BackpackItemInteraction.select(bag, 16);
++            player.getInventory().setItem(0, bag); player.inventoryMenu.broadcastFullState();
++        });
++        context.waitFor(client -> client.player.getInventory().getItem(0).is(RemnantItemRegistration.BACKPACK_STANDARD));
++        context.runOnClient(client -> client.setScreenAndShow(new InventoryScreen(client.player)));
++        move(context, 36); context.getInput().scroll(0, -1);
++        context.waitFor(client -> BackpackItemInteraction.selectedStack(client.player.getInventory().getItem(0)).is(Items.NETHER_STAR));
++        context.runOnClient(client -> {
++            var bag = client.player.getInventory().getItem(0); verifyPreview(bag);
++            var preview = (BackpackTooltip) bag.getItem().getTooltipImage(bag).orElseThrow();
++            require(preview.selectedIndex() == 15 && preview.firstShownIndex() == 12,
++                    "Sparse storage indices were not mapped to the selected preview page");
++            var stale = bag.copy(); stale.set(RemnantDataComponents.SELECTED_ITEM, 999);
++            verifyPreview(stale);
++            require(((BackpackTooltip) stale.getItem().getTooltipImage(stale).orElseThrow()).selectedIndex() == 0,
++                    "Stale selection should highlight the same first item that withdrawal uses");
++            require(new ItemStack(RemnantItemRegistration.BACKPACK_BASIC).getItem()
++                    .getTooltipImage(new ItemStack(RemnantItemRegistration.BACKPACK_BASIC)).isEmpty(),
++                    "Empty backpack must not show a stale selection");
++        });
++        context.takeScreenshot("backpack-bundle-wheel-later-page");
++        String language = context.computeOnClient(client -> client.getLanguageManager().getSelected());
++        var reload = new java.util.concurrent.atomic.AtomicReference<java.util.concurrent.CompletableFuture<Void>>();
++        context.runOnClient(client -> {
++            client.options.languageCode = "zh_tw"; client.getLanguageManager().setSelected("zh_tw");
++            reload.set(client.reloadResourcePacks());
++        });
++        context.waitFor(client -> reload.get() != null && reload.get().isDone() && client.gui.overlay() == null);
++        selectLastAfterReload(context);
++        context.takeScreenshot("backpack-bundle-wheel-later-page-zh-tw");
++        context.runOnClient(client -> {
++            client.options.languageCode = language; client.getLanguageManager().setSelected(language);
++            reload.set(client.reloadResourcePacks());
++        });
++        context.waitFor(client -> reload.get().isDone() && client.gui.overlay() == null);
++        selectLastAfterReload(context);
++        context.getInput().pressMouse(3);
++        context.waitFor(client -> client.player.containerMenu.getCarried().is(Items.NETHER_STAR)
++                && client.player.containerMenu.getCarried().getCount() == 18);
++        world.getServer().waitFor(server -> {
++            var player = server.getPlayerList().getPlayers().getFirst();
++            return player.containerMenu.getCarried().is(Items.NETHER_STAR)
++                    && player.containerMenu.getCarried().getCount() == 18;
++        });
++        context.runOnClient(client -> client.player.closeContainer()); context.waitForScreen(null);
++    }
++    private static void selectLastAfterReload(ClientGameTestContext context) {
++        // Native screen/resource reinitialization ends the previous hover and clears selection.
++        context.getInput().setCursorPos(0, 0); context.waitTicks(2);
++        move(context, 36); context.getInput().scroll(0, 1);
++        context.waitFor(client -> BackpackItemInteraction.selectedStack(client.player.getInventory().getItem(0)).is(Items.NETHER_STAR));
++        context.runOnClient(client -> verifyPreview(client.player.getInventory().getItem(0)));
++    }
+     private static void move(ClientGameTestContext context, int index) {
+         int[] point = context.computeOnClient(client -> {
+             var screen = (AbstractContainerScreen<?>) client.gui.screen(); var slot = screen.getMenu().getSlot(index);
+diff --git a/src/main/java/dev/totem/remnant/item/TieredBackpackItem.java b/src/main/java/dev/totem/remnant/item/TieredBackpackItem.java
+index 8ece873..ca906e8 100644
+--- a/src/main/java/dev/totem/remnant/item/TieredBackpackItem.java
++++ b/src/main/java/dev/totem/remnant/item/TieredBackpackItem.java
+@@ -24,6 +24,10 @@ public final class TieredBackpackItem extends AbstractBackpackItem {
+     public TieredBackpackItem(Properties properties, BackpackTier tier) { super(properties); this.tier = tier; }
+     public BackpackTier tier() { return tier; }
+ 
++    @Override public java.util.Optional<net.minecraft.world.inventory.tooltip.TooltipComponent> getTooltipImage(ItemStack bag) {
++        return BackpackTooltip.from(bag);
++    }
++
+     @Override public boolean overrideStackedOnOther(ItemStack bag, net.minecraft.world.inventory.Slot slot,
+             net.minecraft.world.inventory.ClickAction action, Player player) {
+         return dev.totem.remnant.inventory.BackpackItemInteraction.onOther(bag, slot, action, player);
+@@ -41,7 +45,7 @@ public final class TieredBackpackItem extends AbstractBackpackItem {
+         super.appendHoverText(bag, context, display, tooltip, flag);
+         ItemStack selected = dev.totem.remnant.inventory.BackpackItemInteraction.selectedStack(bag);
+         if (!selected.isEmpty()) tooltip.accept(Component.translatable("tooltip.totem.backpack.selected",
+-                selected.getHoverName(), selected.getCount()).withStyle(net.minecraft.ChatFormatting.GRAY));
++                selected.getHoverName(), selected.getCount()).withStyle(net.minecraft.ChatFormatting.YELLOW));
+         tooltip.accept(Component.translatable("tooltip.totem.backpack.bundle_controls").withStyle(net.minecraft.ChatFormatting.GRAY));
+     }
+ 
+diff --git a/src/client/java/dev/totem/remnant/client/ClientBackpackTooltip.java b/src/client/java/dev/totem/remnant/client/ClientBackpackTooltip.java
+new file mode 100644
+index 0000000..aecc011
+--- /dev/null
++++ b/src/client/java/dev/totem/remnant/client/ClientBackpackTooltip.java
+@@ -0,0 +1,42 @@
++package dev.totem.remnant.client;
++
++import dev.totem.remnant.item.BackpackTooltip;
++import net.minecraft.client.gui.Font;
++import net.minecraft.client.gui.GuiGraphicsExtractor;
++import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
++import net.minecraft.client.renderer.RenderPipelines;
++import net.minecraft.resources.Identifier;
++
++/** Uses the native bundle slot sprites and integer geometry with backpack slot semantics. */
++public final class ClientBackpackTooltip implements ClientTooltipComponent {
++    private static final int COLUMNS = 4;
++    private static final int SLOT_SIZE = 24;
++    private static final Identifier SLOT = Identifier.withDefaultNamespace("container/bundle/slot_background");
++    private static final Identifier SELECTED_BACK = Identifier.withDefaultNamespace("container/bundle/slot_highlight_back");
++    private static final Identifier SELECTED_FRONT = Identifier.withDefaultNamespace("container/bundle/slot_highlight_front");
++    private final BackpackTooltip contents;
++
++    public ClientBackpackTooltip(BackpackTooltip contents) { this.contents = contents; }
++    @Override public int getWidth(Font font) { return COLUMNS * SLOT_SIZE; }
++    @Override public int getHeight(Font font) { return rows() * SLOT_SIZE + font.lineHeight + 4; }
++    @Override public boolean showTooltipWithItemInHand() { return true; }
++    private int rows() { return (contents.shownItems().size() + COLUMNS - 1) / COLUMNS; }
++
++    @Override public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor graphics) {
++        int left = x + (width - getWidth(font)) / 2;
++        var shown = contents.shownItems();
++        for (int i = 0; i < shown.size(); i++) {
++            int sx = left + i % COLUMNS * SLOT_SIZE;
++            int sy = y + i / COLUMNS * SLOT_SIZE;
++            boolean selected = contents.firstShownIndex() + i == contents.selectedIndex();
++            var item = shown.get(i).create();
++            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, selected ? SELECTED_BACK : SLOT, sx, sy, SLOT_SIZE, SLOT_SIZE);
++            graphics.item(item, sx + 4, sy + 4, i);
++            graphics.itemDecorations(font, item, sx + 4, sy + 4);
++            if (selected) graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SELECTED_FRONT, sx, sy, SLOT_SIZE, SLOT_SIZE);
++        }
++        String position = (contents.selectedIndex() + 1) + " / " + contents.items().size();
++        graphics.text(font, position, left + (getWidth(font) - font.width(position)) / 2,
++                y + rows() * SLOT_SIZE + 2, 0xFFAAAAAA, false);
++    }
++}
+diff --git a/src/main/java/dev/totem/remnant/item/BackpackTooltip.java b/src/main/java/dev/totem/remnant/item/BackpackTooltip.java
+new file mode 100644
+index 0000000..e337967
+--- /dev/null
++++ b/src/main/java/dev/totem/remnant/item/BackpackTooltip.java
+@@ -0,0 +1,34 @@
++package dev.totem.remnant.item;
++
++import dev.totem.remnant.inventory.BackpackItemInteraction;
++import net.minecraft.core.component.DataComponents;
++import net.minecraft.world.inventory.tooltip.TooltipComponent;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.ItemStackTemplate;
++
++import java.util.List;
++import java.util.Optional;
++
++/** A bounded visual projection of real container slots, never a second contents store. */
++public record BackpackTooltip(List<ItemStackTemplate> items, int selectedIndex) implements TooltipComponent {
++    public static final int PAGE_SIZE = 12;
++
++    public BackpackTooltip {
++        items = List.copyOf(items);
++        if (items.isEmpty() || selectedIndex < 0 || selectedIndex >= items.size())
++            throw new IllegalArgumentException("Backpack tooltip needs a valid selected item");
++    }
++
++    public static Optional<TooltipComponent> from(ItemStack bag) {
++        var choices = BackpackItemInteraction.choices(bag);
++        if (choices.isEmpty()) return Optional.empty();
++        var contents = bag.get(DataComponents.CONTAINER).itemCopies().limit(1025).toList();
++        var items = choices.stream().map(index -> ItemStackTemplate.fromNonEmptyStack(contents.get(index))).toList();
++        return Optional.of(new BackpackTooltip(items, choices.indexOf(BackpackItemInteraction.selected(bag))));
++    }
++
++    public int firstShownIndex() { return selectedIndex / PAGE_SIZE * PAGE_SIZE; }
++    public List<ItemStackTemplate> shownItems() {
++        return items.subList(firstShownIndex(), Math.min(items.size(), firstShownIndex() + PAGE_SIZE));
++    }
++}

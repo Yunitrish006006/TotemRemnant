@@ -1,0 +1,61 @@
+{
+  "repositories": [
+    {
+      "repo": "/home/thomas/workspace/TotemRemnant",
+      "head": "022003cc4504e1d33186d23faf0dbd71cfd0db8f",
+      "files": {
+        "docs/backpack-sidebar-adapters.md": "8a822f8db3e9ac251158cc7719da7ba477ea73edf76cab6721240cd998ef1ca8",
+        "src/client/java/dev/totem/remnant/client/screen/BackpackSidebarLayout.java": "94529cd81952b9dfd725e8b8aa263a288b88bb1c1288043ef1ec2f1743fe5840",
+        "src/client/java/dev/totem/remnant/client/screen/RemnantSidebarObserverScreenProvider.java": "d3dbe3762e1968224cddcf6ff4d350afcbe8aa224aad74454deda7eb5c3a0ec5",
+        "src/client/java/dev/totem/remnant/client/screen/SidebarNativeScreens.java": "639566f77f77540033a6f9134d0a9692ba2b74698d58e495480fabc6439ed2da",
+        "src/client/java/dev/totem/remnant/client/screen/SidebarWorkstationState.java": "e207899a826294b51d4ec8036924e3feb5d635a5b6bb5720befb7512631bc40c",
+        "src/client/java/dev/totem/remnant/mixin/client/InventoryScreenBackpackPanelMixin.java": "9cdecda84722e1992a985a8bcba834de75e60f0f0573fcc08a180f116d25c77e",
+        "src/client/java/dev/totem/remnant/mixin/client/SidebarAnvilInputGuardMixin.java": "e2a51fb557789b5c1d185348d958ad39bcefe3d6ee28781dbc159ce192c54c30",
+        "src/client/java/dev/totem/remnant/mixin/client/SidebarLoomScreenAccessor.java": "e4c32c45e3d1d2ea593003acb59f3bbcfd1fd620d8157378155f9167d6e25f4c",
+        "src/client/java/dev/totem/remnant/mixin/client/SidebarMerchantScreenAccessor.java": "990ce87e850fe3303005dac38e62c164e6f3fc2360f3aa3489345be0d676b624",
+        "src/client/java/dev/totem/remnant/mixin/client/SidebarStonecutterScreenAccessor.java": "b50d0b659d479ee7899a29b0d09c6a8706b0a35e305de555c63c8100deb57c30",
+        "src/client/java/dev/totem/remnant/mixin/client/SidebarWorkstationScrollMixin.java": "3c7baca5aa46b15534058f622d84f08658ccdd9ae3e4b6d1962018a3aa54637b",
+        "src/client/resources/totem-remnant.client.mixins.json": "f65330ffd8285d0ebc98ca3e21ceeb4c230ee636b8ae6335036c7510db536629",
+        "src/gametest/java/dev/totem/remnant/client/BackpackSidebarObserverClientGameTest.java": "d8345ce919a93f23b55593b9ed5f9e005620938bb048d17670c59a00b18b1fa1",
+        "src/gametest/java/dev/totem/remnant/client/SidebarOwnershipRuntimeAssertions.java": "a2b8e306f549015a0a9c4778d86716efe4bf0b3a62591c8e60faec0106529400",
+        "src/gametest/java/dev/totem/remnant/inventory/BackpackWorkstationPanelGameTest.java": "b671ef6b2232cf1ee6894fd4644d79f59983f96d27c9e4cc33069342d039cfcd",
+        "src/main/java/dev/totem/remnant/inventory/BackpackSidebarAdapters.java": "4bc727bb0fce8d5a7edd6de8248a770e7f6b215fd4fefa7c5355d5176ba4b3b9",
+        "src/main/java/dev/totem/remnant/mixin/BrewingMenusBackpackPanelMixin.java": "a7522e19b7eeca66ca1bda932b9d9c8fd143de6c24b0e1dfcca45c2d8831bc4d",
+        "src/main/java/dev/totem/remnant/mixin/CombinerMenusBackpackPanelMixin.java": "d0276a4046fea9c5d8354ba0d88458a7e9137570864def304ea2438f4f7d7879",
+        "src/main/java/dev/totem/remnant/mixin/FurnaceMenusBackpackPanelMixin.java": "afbbc29f231602b619168af9b7edb28a15b49576bc88d58f201f014a44941c0f",
+        "src/main/java/dev/totem/remnant/mixin/HopperMenuBackpackQuickMoveMixin.java": "7e2f4de7d4f57dad4c8f25c9dba0f2a42257ddf4492d5cb84153e3fb75642112",
+        "src/main/java/dev/totem/remnant/mixin/HopperMenusBackpackPanelMixin.java": "2a48bf9adcea1926295545ba7af420dc9af9acbd65598709ee24aeef4c777d3e",
+        "src/main/java/dev/totem/remnant/mixin/MerchantMenusBackpackPanelMixin.java": "a3727c943f589fc3c195c86e31d9c56422189b016e4d1f13758da0ae5ede21fa",
+        "src/main/java/dev/totem/remnant/mixin/WorkstationMenusBackpackPanelMixin.java": "45209deb1c458fcc46eca10fe25120f81b3044825711c6c55f404dac8a65837b",
+        "src/main/resources/totem-remnant.mixins.json": "683dab38474f2198b5d101e638af4b057ea91ad4ba410beb5d34dc6e9fc6db60"
+      }
+    },
+    {
+      "repo": "/tmp/observer-remnant-sidebar-integration",
+      "head": "7212f71b2dc0aab24347e4b1b01cda64ebaa2e9c",
+      "files": {
+        "src/e2e/java/dev/totem/observer/e2e/ObserverRemnantSidebarE2eBridge.java": "cdb5c96c9b588b31b652a64519993bdca0e9bcfd5da0f1937dab9567707a781e",
+        "src/main/java/dev/totem/observer/client/ObserverBrewingScreenClient.java": "243ff71cca4f5b7a2f38606b75b6e272478fa236900800c2953308d8a3b23287",
+        "src/main/java/dev/totem/observer/client/ObserverCartographyScreenClient.java": "c1a064af182d0f07d435ebd6a532c65330cda061029a09f05394604a3b67ce52",
+        "src/main/java/dev/totem/observer/client/ObserverGrindstoneScreenClient.java": "515934a58999cdcaa5b6ec8dbcfc6de515898e81ddfd0977f60559d9e6e65ba7",
+        "src/main/java/dev/totem/observer/client/ObserverLoomScreenClient.java": "144b0e4add70955bed3ab3daad0448851608c884de8687d2481a8e0dc599c242",
+        "src/main/java/dev/totem/observer/client/ObserverNativeAnvilScreenClient.java": "c872d1b97a2f7cda38e71456b3f9bb6de78297e3d7bd92da1a51e61437879539",
+        "src/main/java/dev/totem/observer/client/ObserverNativeMerchantScreenClient.java": "7bfa2095f4bd1c107e64dfad25c2eb7ef4cc48a1cf4c2b03c733ccb6622003b2",
+        "src/main/java/dev/totem/observer/client/ObserverSmithingScreenClient.java": "6abd6d7cbd179a9793ffb446b9d965e2fbaf8f2d94ec10decc6028f5540dda44",
+        "src/main/java/dev/totem/observer/client/ObserverStonecutterScreenClient.java": "7995e7b8f63a49da8cb69395b4431aba5efe1fa28dce6cd7ac71d88747adbe13",
+        "src/main/java/dev/totem/observer/client/ObserverVanillaSlotBoundary.java": "ba70d48a257a4c590ede4ac5f5b2fe359a300d1b59ecdfaeda3224b69327d65f",
+        "src/e2e/java/dev/totem/observer/e2e/ObserverE2eClient.java": "0d1a9351548dd5ad00b50a51bac3db79b15430d82f766690fe104f183e512e6b"
+      }
+    }
+  ],
+  "dependencies": {
+    "/home/thomas/workspace/TotemCore/build/libs/totem-core-0.7.23.jar": "c3d2f88252ee23500d91f7d49a742f47ae981f25acf1e3cdfcf76c81aa36319943ea92f7aa0a7caf1685d89cb765a1e83ac6a0ee1f1af00cec9ea071cdbe923d",
+    "/tmp/observer-remnant-sidebar-integration/build/libs/totem-observer-0.1.6.jar": "5e474847edceaae7ece4054cdbb4b86da6c40b46e0b73a0b591b6a2e78bbd31ce7b4b83747f50d437506a6ccf3f66dd1ba56b59a1e37b1629e40b6dc492fcd56"
+  },
+  "scripts": {
+    "/tmp/remnant-expanded-gates.sh": "16fd26be13f4b309c1ef6ada31520ea1fa42dd65aa7b9ed538233424feda8eb6",
+    "/tmp/remnant-owner-ui-e2e.gradle": "d5a1a0bf74906083cbb35bfb702dbac0e3573b23f2cc0a9929028f48e8e033a4",
+    "/tmp/remnant-adapters-full-e2e-runtime.sh": "33db2c0ee48f3f2cb9b72fd880e2c470e28d337cd92843a8b84c1d6f6b398c19",
+    "/tmp/remnant-expanded-e2e-retry.sh": "3e0166a390e31a0f2b7081a2c68828167bae17bcca087c6b9283da8435197114"
+  }
+}

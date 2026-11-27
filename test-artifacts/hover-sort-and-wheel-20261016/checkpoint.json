@@ -1,0 +1,52 @@
+{
+  "task": "Hovered backpack internal middle-click sort plus pending wheel tooltip completion",
+  "status": "complete",
+  "task_id": "9ebce587-0276-42a0-a34e-bd098f630ca5",
+  "wheel_task_id": "0e116033-5204-44fd-b7b8-2dc134493454",
+  "repo": "/home/thomas/workspace/TotemRemnant",
+  "branch": "fix/backpack-wheel-selection-tooltip",
+  "head": "917cc27ef8023b8b144ae91139ec95958090a33c",
+  "files": {
+    "src/client/java/dev/totem/remnant/client/TotemRemnantClient.java": "dca93174fa3a5780b8fddb69a35d1ac27ba8edc25697b4e82c5be8f90dc7fe62",
+    "src/client/java/dev/totem/remnant/client/integration/RemnantSortClientProvider.java": "ab7c1231e98d5adc1abb12b96715d27ae080990659326170011114c00686ab89",
+    "src/client/java/dev/totem/remnant/mixin/client/BackpackItemMouseActionMixin.java": "08adffa8359047bea62170e749c202239e952486449464e9d67975288e9c27c9",
+    "src/gametest/java/dev/totem/remnant/client/BackpackBundleClientGameTest.java": "c00f742e42781b53bb4608306c60925d3bcada3b265f0d67a249b2a90dc4abe8",
+    "src/gametest/java/dev/totem/remnant/client/ObserverPacketProbe.java": "a0af01d6383bbbe1aa2f6303b0d69fc77c4282e612a65f33f2d65f8e431e1f33",
+    "src/gametest/resources/fabric.mod.json": "1ba201a794f4ede7f629b6440a50a740efdfbde75e9a455236bdaf5ddb626ef6",
+    "src/main/java/dev/totem/remnant/inventory/BackpackActions.java": "0cd6a349c9514284b18125386d93a1194f02a442cff9ff1f46cdbb1a8c4f1162",
+    "src/main/java/dev/totem/remnant/inventory/MatchingBackpackSort.java": "82af78b5f22a38883dca8f249b06b4ee2b28fdabc20726247a110fcd514c5fd8",
+    "src/main/java/dev/totem/remnant/item/TieredBackpackItem.java": "4750486642e8cdade02a6ff1c5e8040d442a9e0ca81563c8bdd5388372882a8b",
+    "src/main/java/dev/totem/remnant/network/BackpackPanelPayloadRegistration.java": "0925441473e69879fb0d1df54871df5659b58a8e69fa3a42c7c31bda264c8738",
+    "src/client/java/dev/totem/remnant/client/ClientBackpackTooltip.java": "bb83a35462613a8a759ebe7a4a46b1ee37596a078ed7832943c503f377dc19db",
+    "src/gametest/java/dev/totem/remnant/inventory/HoveredBackpackSortGameTest.java": "01359a73f001917e3c7e4fc825d9cc663b869a886ea324775f72a721a55507b0",
+    "src/main/java/dev/totem/remnant/item/BackpackTooltip.java": "c6ce4f170958a38efb820dadafbfad9984ce326c4ac12128fb74154072d90467",
+    "src/main/java/dev/totem/remnant/network/SortHoveredBackpackPayload.java": "7c77296d0a757c3261a18dba5195183f3ad8453a916d1201d24cd0329b53975d"
+  },
+  "build_session": null,
+  "validation": [
+    "PASS89 required server GameTests + test/assemble/compileGametestJava/runGameTest; Gradle exit0",
+    "Initial test import corrected; new source compiled/unit/assembled before server run",
+    "Independent root-binding security review passed, native runtime pending",
+    "First client run passed inventory middle sort + wheel/withdrawal/locale tests, failed chest click wait; source readiness and actual native screen coordinates added to fixture; packet target probe retained",
+    "Focused native client chest + captured death-sidebar inner backpack passed; Gradle exit0. Full fixture late native close packet isolated; use local InventoryScreen close and clear prior carried fixture after withdrawal assertion.",
+    "PASS full production client regression: native inventory/chest/captured middle click, wheel selection/withdrawal, locale and readonly suppression; Gradle exit0 6m3s",
+    "Independent final fixture/security/visual review: no blockers",
+    "First scoped3JVM run reached302markers (all Remnant sidebar cases passed); infrastructure failure: global6000clientticks during stats screen",
+    "Independent review passed private generated timeout-only fixture9600ticks; no tracked Observer or production/auth changes; assertions and step deadlines unchanged",
+    "Second scoped3JVM run: all Remnant cases passed,300markers/no failure-marker; outer360-iteration completion cap at stats. Independent review approved private total client14400ticks and completion600 iterations, all assertions/deadlines unchanged.",
+    "PASS scoped owner UI three-JVM E2E session26745 exit0;314 progress/success markers, target/observer complete + server cleanup, no failures. Private bounded14400clientticks and600iteration completion; account-admission test fixtures excluded, production authentication unchanged."
+  ],
+  "pending": [],
+  "gates": "/tmp/remnant-hover-sort-final-gates.sh",
+  "scope": "No release/version change. Preserve all old artifacts and original Observer checkout.",
+  "validation_session": null,
+  "tool_call_limit": 80,
+  "debug_profile": "/tmp/remnant-hover-sort-debug.gradle",
+  "tool_call_checkpoint": "Completion checkpoint; all scoped obligations complete, no release/merge.",
+  "runtime_progress": {
+    "markers": 314,
+    "complete": true,
+    "failures": []
+  },
+  "completed_at_utc": "2026-10-16T15:24:23.927003+00:00"
+}

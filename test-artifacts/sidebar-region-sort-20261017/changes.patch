@@ -1,0 +1,447 @@
+diff --git a/README.md b/README.md
+index 8b8e6c1..e2a3937 100644
+--- a/README.md
++++ b/README.md
+@@ -61,10 +61,12 @@ Shift-click。只要玩家物品欄內帶著一般分級背包，按 `E` 開啟
+ 可直接拿放、右鍵拆分、拖曳、數字鍵交換、丟棄、雙擊收集與 Shift-click；
+ 禁止巢狀容器與容量規則和右鍵背包畫面相同。死亡背包也支援側邊面板，並保留獨立的回收流程。
+ 
+-滑鼠指向背包物品時，中鍵會整理該背包內部內容，包含箱子中的背包與死亡
+-背包側欄內原有的背包。指向其他格位時，依所在區域執行原有整理操作。
++滑鼠在玩家物品欄或箱子中指向背包物品時，中鍵整理該背包內部內容。
++滑鼠在側欄的物品、空格或邊框時，中鍵整理
++目前側欄所選背包的全部內容。右鍵開啟背包後，在背包收納區按中鍵也能
++整理該背包；在玩家物品欄區按中鍵則整理玩家物品欄。
+ 一般分級背包支援左鍵存入、右鍵取出與滾輪選取；物品提示會顯示內容圖示、
+-選取高亮、數量與頁面位置。這些操作需要客戶端與伺服器一併更新。
++選取高亮與圖示上的物品數量。這些操作需要客戶端與伺服器一併更新。
+ 
+ 右鍵開啟一般背包時，原版風格的擴充區會顯示在容器右側。模組可以直接
+ 拖入或取出，同一功能不能重複安裝：
+diff --git a/src/client/java/dev/totem/remnant/client/ClientBackpackTooltip.java b/src/client/java/dev/totem/remnant/client/ClientBackpackTooltip.java
+index aecc011..69a7395 100644
+--- a/src/client/java/dev/totem/remnant/client/ClientBackpackTooltip.java
++++ b/src/client/java/dev/totem/remnant/client/ClientBackpackTooltip.java
+@@ -18,7 +18,7 @@ public final class ClientBackpackTooltip implements ClientTooltipComponent {
+ 
+     public ClientBackpackTooltip(BackpackTooltip contents) { this.contents = contents; }
+     @Override public int getWidth(Font font) { return COLUMNS * SLOT_SIZE; }
+-    @Override public int getHeight(Font font) { return rows() * SLOT_SIZE + font.lineHeight + 4; }
++    @Override public int getHeight(Font font) { return rows() * SLOT_SIZE; }
+     @Override public boolean showTooltipWithItemInHand() { return true; }
+     private int rows() { return (contents.shownItems().size() + COLUMNS - 1) / COLUMNS; }
+ 
+@@ -35,8 +35,5 @@ public final class ClientBackpackTooltip implements ClientTooltipComponent {
+             graphics.itemDecorations(font, item, sx + 4, sy + 4);
+             if (selected) graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SELECTED_FRONT, sx, sy, SLOT_SIZE, SLOT_SIZE);
+         }
+-        String position = (contents.selectedIndex() + 1) + " / " + contents.items().size();
+-        graphics.text(font, position, left + (getWidth(font) - font.width(position)) / 2,
+-                y + rows() * SLOT_SIZE + 2, 0xFFAAAAAA, false);
+     }
+ }
+diff --git a/src/client/java/dev/totem/remnant/client/integration/RemnantSortClientProvider.java b/src/client/java/dev/totem/remnant/client/integration/RemnantSortClientProvider.java
+index 4406b82..20d897f 100644
+--- a/src/client/java/dev/totem/remnant/client/integration/RemnantSortClientProvider.java
++++ b/src/client/java/dev/totem/remnant/client/integration/RemnantSortClientProvider.java
+@@ -13,16 +13,49 @@ import java.util.function.BiFunction;
+ /** Shared dispatch for native middle-click and VanillaTweaks' configurable v1 binding. */
+ public final class RemnantSortClientProvider implements BiFunction<AbstractContainerScreen<?>, Slot, Boolean> {
+     @Override public Boolean apply(AbstractContainerScreen<?> screen, Slot hovered) {
++        var client = net.minecraft.client.Minecraft.getInstance();
++        return apply(screen, hovered, client.mouseHandler.getScaledXPos(client.getWindow()),
++                client.mouseHandler.getScaledYPos(client.getWindow()));
++    }
++
++    public boolean apply(AbstractContainerScreen<?> screen, Slot hovered, double mouseX, double mouseY) {
+         var menu = screen.getMenu();
+         if (!(menu instanceof BackpackMenu) && !BackpackPanelMenuAccess.supports(menu)
+                 && !dev.totem.remnant.inventory.MatchingBackpackSort.isVanillaChest(menu)) return false;
+         if (screen instanceof ObserverReadOnlyScreen observer && observer.totem$isObserverReadOnly()) return true;
++        if (screen instanceof dev.totem.remnant.client.screen.BackpackScreen backpack
++                && backpack.containsStorage(mouseX, mouseY)) {
++            requestRegion(menu, 0, ((BackpackMenu) menu).storageSlotCount());
++            return true;
++        }
++        if (screen instanceof dev.totem.remnant.client.screen.BackpackSidebarLayout layout) {
++            // VanillaTweaks can supply the previous frame's hovered slot. Resolve the current pointer.
++            hovered = layout.remnant$hoveredSlot(mouseX, mouseY);
++            if (layout.remnant$contains(mouseX, mouseY) && BackpackPanelMenuAccess.supports(menu)
++                    && menu instanceof BackpackPanelMenuAccess access) {
++                // The whole sidebar sorts its selected backpack, including empty slots and frame.
++                requestRegion(menu, access.totem$getBackpackPanelSlotStart(), access.totem$getBackpackPanel().activeSlotCount());
++                return true;
++            }
++        }
+         if (hovered == null || !hovered.isActive()) return true;
+         if (dev.totem.remnant.inventory.BackpackPanelContainer.isBackpack(hovered.getItem())) {
+             if (ClientPlayNetworking.canSend(dev.totem.remnant.network.SortHoveredBackpackPayload.TYPE))
+                 ClientPlayNetworking.send(dev.totem.remnant.network.SortHoveredBackpackPayload.forSlot(menu, hovered));
+             return true;
+         }
++        requestSurface(menu, hovered);
++        return true;
++    }
++
++    private static void requestRegion(net.minecraft.world.inventory.AbstractContainerMenu menu, int start, int count) {
++        for (int i = start; i >= 0 && i < Math.min(menu.slots.size(), start + count); i++) {
++            Slot anchor = menu.getSlot(i);
++            if (anchor.isActive()) { requestSurface(menu, anchor); return; }
++        }
++    }
++
++    private static void requestSurface(net.minecraft.world.inventory.AbstractContainerMenu menu, Slot hovered) {
+         int selected = -1;
+         ItemStack expected = ItemStack.EMPTY;
+         if (BackpackPanelMenuAccess.supports(menu) && menu instanceof BackpackPanelMenuAccess access) {
+@@ -32,6 +65,5 @@ public final class RemnantSortClientProvider implements BiFunction<AbstractConta
+         if (ClientPlayNetworking.canSend(BackpackSortPayload.TYPE)) {
+             ClientPlayNetworking.send(new BackpackSortPayload(menu.containerId, menu.getStateId(), hovered.index, selected, expected));
+         }
+-        return true;
+     }
+ }
+diff --git a/src/client/java/dev/totem/remnant/client/screen/BackpackScreen.java b/src/client/java/dev/totem/remnant/client/screen/BackpackScreen.java
+index f6fe603..0c44c8b 100644
+--- a/src/client/java/dev/totem/remnant/client/screen/BackpackScreen.java
++++ b/src/client/java/dev/totem/remnant/client/screen/BackpackScreen.java
+@@ -100,6 +100,11 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
+ 
+     public Button equipButton() { return equipButton; }
+ 
++    /** Storage viewport and its frame, excluding player inventory and functional panels. */
++    public boolean containsStorage(double mouseX, double mouseY) {
++        return insidePanel(mouseX, mouseY, leftPos, topPos, imageWidth, 17 + visibleRows * 18);
++    }
++
+     public boolean isEnderAccessButtonVisible() {
+         return enderAccessButton != null && enderAccessButton.visible;
+     }
+diff --git a/src/client/java/dev/totem/remnant/client/screen/BackpackSidebarLayout.java b/src/client/java/dev/totem/remnant/client/screen/BackpackSidebarLayout.java
+index c465d63..4625c54 100644
+--- a/src/client/java/dev/totem/remnant/client/screen/BackpackSidebarLayout.java
++++ b/src/client/java/dev/totem/remnant/client/screen/BackpackSidebarLayout.java
+@@ -3,6 +3,7 @@ package dev.totem.remnant.client.screen;
+ public interface BackpackSidebarLayout {
+     boolean remnant$scrollPanel(double x, double y, double dx, double dy);
+     boolean remnant$contains(double x, double y);
++    net.minecraft.world.inventory.Slot remnant$hoveredSlot(double x, double y);
+     int remnant$left();
+     int remnant$top();
+     int remnant$firstRow();
+diff --git a/src/client/java/dev/totem/remnant/mixin/client/BackpackItemMouseActionMixin.java b/src/client/java/dev/totem/remnant/mixin/client/BackpackItemMouseActionMixin.java
+index aeca23a..39fa6ab 100644
+--- a/src/client/java/dev/totem/remnant/mixin/client/BackpackItemMouseActionMixin.java
++++ b/src/client/java/dev/totem/remnant/mixin/client/BackpackItemMouseActionMixin.java
+@@ -19,7 +19,8 @@ public abstract class BackpackItemMouseActionMixin {
+         // VanillaTweaks owns its configurable sort binding when present.
+         if (event.button() == 2 && !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("totem-vanilla-tweaks")
+                 && new dev.totem.remnant.client.integration.RemnantSortClientProvider().apply(
+-                        (AbstractContainerScreen<?>) (Object) this, getHoveredSlot(event.x(), event.y()))) ci.setReturnValue(true);
++                        (AbstractContainerScreen<?>) (Object) this, getHoveredSlot(event.x(), event.y()),
++                        event.x(), event.y())) ci.setReturnValue(true);
+     }
+     @Inject(method = "init", at = @At("TAIL"))
+     private void totem$addBackpackActions(CallbackInfo ci) {
+diff --git a/src/client/java/dev/totem/remnant/mixin/client/InventoryScreenBackpackPanelMixin.java b/src/client/java/dev/totem/remnant/mixin/client/InventoryScreenBackpackPanelMixin.java
+index 61e3e7f..68d4582 100644
+--- a/src/client/java/dev/totem/remnant/mixin/client/InventoryScreenBackpackPanelMixin.java
++++ b/src/client/java/dev/totem/remnant/mixin/client/InventoryScreenBackpackPanelMixin.java
+@@ -55,6 +55,7 @@ abstract class InventoryScreenBackpackPanelMixin extends Screen implements dev.t
+     @Shadow protected int leftPos;
+     @Shadow protected int topPos;
+     @Shadow protected Slot hoveredSlot;
++    @Shadow private Slot getHoveredSlot(double x, double y) { throw new AssertionError(); }
+     @Shadow @Final protected Set<Slot> quickCraftSlots;
+     @Unique private int totem$firstRow;
+     @Unique private int totem$columns = 9;
+@@ -213,6 +214,7 @@ abstract class InventoryScreenBackpackPanelMixin extends Screen implements dev.t
+     }
+ 
+     @Override public boolean remnant$contains(double x,double y) { return totem$overPanel(x,y); }
++    @Override public Slot remnant$hoveredSlot(double x,double y) { return getHoveredSlot(x,y); }
+     @Override public int remnant$left() { return leftPos; }
+     @Override public int remnant$top() { return topPos; }
+     @Override public int remnant$firstRow() { return totem$firstRow; }
+diff --git a/src/gametest/java/dev/totem/remnant/client/BackpackBundleClientGameTest.java b/src/gametest/java/dev/totem/remnant/client/BackpackBundleClientGameTest.java
+index 8c7803c..7abdd64 100644
+--- a/src/gametest/java/dev/totem/remnant/client/BackpackBundleClientGameTest.java
++++ b/src/gametest/java/dev/totem/remnant/client/BackpackBundleClientGameTest.java
+@@ -138,6 +138,8 @@ public final class BackpackBundleClientGameTest implements FabricClientGameTest
+             context.takeScreenshot("backpack-bundle-observer-read-only");
+             context.runOnClient(client -> client.setScreenAndShow(null));
+             verifyLaterPage(context, world);
++            BackpackSidebarSortClientAssertions.verify(context, world);
++            BackpackOpenSortClientAssertions.verify(context, world);
+             verifyHoveredContainers(context, world);
+         }
+     }
+@@ -153,6 +155,8 @@ public final class BackpackBundleClientGameTest implements FabricClientGameTest
+                 && preview.selectedIndex() < preview.firstShownIndex() + preview.shownItems().size(),
+                 "Selected item is hidden outside preview page");
+         require(preview.shownItems().size() <= BackpackTooltip.PAGE_SIZE, "Unbounded tooltip grid");
++        require(new ClientBackpackTooltip(preview).getHeight(net.minecraft.client.Minecraft.getInstance().font)
++                == ((preview.shownItems().size() + 3) / 4) * 24, "Preview retained a text footer");
+     }
+ 
+     private static void verifyLaterPage(ClientGameTestContext context,
+@@ -264,7 +268,8 @@ public final class BackpackBundleClientGameTest implements FabricClientGameTest
+         world.getServer().runOnServer(server -> {
+             var player = server.getPlayerList().getPlayers().getFirst(); player.getInventory().clearContent();
+             var root = new ItemStack(RemnantItemRegistration.DEATH_BACKPACK);
+-            root.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(unsortedBag(), new ItemStack(Items.DIAMOND, 7))));
++            root.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(unsortedBag(),
++                    new ItemStack(Items.DIRT, 2), new ItemStack(Items.APPLE, 3), new ItemStack(Items.DIRT, 3), new ItemStack(Items.DIAMOND, 7))));
+             player.getInventory().setItem(0, root); player.inventoryMenu.broadcastFullState();
+         });
+         context.waitFor(client -> client.player.getInventory().getItem(0).is(RemnantItemRegistration.DEATH_BACKPACK));
+@@ -274,15 +279,19 @@ public final class BackpackBundleClientGameTest implements FabricClientGameTest
+                 .totem$getBackpackPanel().selectedInventorySlot() == 0);
+         int index = context.computeOnClient(client -> ((dev.totem.remnant.inventory.BackpackPanelMenuAccess)
+                 client.player.inventoryMenu).totem$getBackpackPanelSlotStart());
+-        move(context, index); context.getInput().pressMouse(2);
+-        context.waitFor(client -> previewSorted(client.player.getInventory().getItem(0)
+-                .get(DataComponents.CONTAINER).itemCopies().findFirst().orElse(ItemStack.EMPTY)));
++        move(context, index); context.runOnClient(client -> ObserverPacketProbe.reset()); context.getInput().pressMouse(2);
++        context.waitFor(client -> client.player.getInventory().getItem(0).get(DataComponents.CONTAINER)
++                .itemCopies().findFirst().orElse(ItemStack.EMPTY).is(Items.APPLE));
+         world.getServer().runOnServer(server -> {
+             var root = server.getPlayerList().getPlayers().getFirst().getInventory().getItem(0);
+-            var contents = root.get(DataComponents.CONTAINER).itemCopies().toList();
+-            require(previewSorted(contents.getFirst()) && contents.get(1).getCount() == 7, "Captured backpack hover sort lost outer contents");
++            var contents = root.get(DataComponents.CONTAINER).nonEmptyItemCopyStream().toList();
++            require(contents.size() == 4 && contents.get(0).is(Items.APPLE) && contents.get(0).getCount() == 3
++                    && contents.get(1).is(Items.DIAMOND) && contents.get(1).getCount() == 7
++                    && contents.get(2).is(Items.DIRT) && contents.get(2).getCount() == 5
++                    && ItemStack.matches(contents.get(3), unsortedBag()), "Death sidebar did not sort outer contents and retain captured backpack");
+         });
+-        context.takeScreenshot("backpack-hover-middle-click-captured-sorted");
++        context.runOnClient(client -> require(ObserverPacketProbe.lastSort() != null, "Death sidebar used item sort"));
++        context.takeScreenshot("backpack-sidebar-middle-click-death-sorted");
+         context.runOnClient(client -> client.player.closeContainer()); context.waitForScreen(null);
+     }
+     private static ItemStack unsortedBag() {
+diff --git a/src/main/java/dev/totem/remnant/item/TieredBackpackItem.java b/src/main/java/dev/totem/remnant/item/TieredBackpackItem.java
+index ca906e8..2cea782 100644
+--- a/src/main/java/dev/totem/remnant/item/TieredBackpackItem.java
++++ b/src/main/java/dev/totem/remnant/item/TieredBackpackItem.java
+@@ -39,16 +39,6 @@ public final class TieredBackpackItem extends AbstractBackpackItem {
+         return dev.totem.remnant.inventory.BackpackItemInteraction.onMe(bag, carried, slot, action, player, cursor);
+     }
+ 
+-    @Override public void appendHoverText(ItemStack bag, Item.TooltipContext context,
+-            net.minecraft.world.item.component.TooltipDisplay display,
+-            java.util.function.Consumer<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+-        super.appendHoverText(bag, context, display, tooltip, flag);
+-        ItemStack selected = dev.totem.remnant.inventory.BackpackItemInteraction.selectedStack(bag);
+-        if (!selected.isEmpty()) tooltip.accept(Component.translatable("tooltip.totem.backpack.selected",
+-                selected.getHoverName(), selected.getCount()).withStyle(net.minecraft.ChatFormatting.YELLOW));
+-        tooltip.accept(Component.translatable("tooltip.totem.backpack.bundle_controls").withStyle(net.minecraft.ChatFormatting.GRAY));
+-    }
+-
+     @Override
+     public InteractionResult use(Level level, Player player, InteractionHand hand) {
+         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+diff --git a/src/gametest/java/dev/totem/remnant/client/BackpackSidebarSortClientAssertions.java b/src/gametest/java/dev/totem/remnant/client/BackpackSidebarSortClientAssertions.java
+new file mode 100644
+index 0000000..e572bda
+--- /dev/null
++++ b/src/gametest/java/dev/totem/remnant/client/BackpackSidebarSortClientAssertions.java
+@@ -0,0 +1,103 @@
++package dev.totem.remnant.client;
++
++import dev.totem.remnant.client.integration.RemnantSortClientProvider;
++import dev.totem.remnant.client.screen.BackpackSidebarLayout;
++import dev.totem.remnant.inventory.BackpackPanelMenuAccess;
++import dev.totem.remnant.registry.RemnantItemRegistration;
++import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
++import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
++import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
++import net.minecraft.client.gui.screens.inventory.InventoryScreen;
++import net.minecraft.core.component.DataComponents;
++import net.minecraft.network.chat.Component;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.Items;
++import net.minecraft.world.item.component.ItemContainerContents;
++import java.util.List;
++
++/** Actual pointer/packet/persistence checks for sidebar slots and non-slot panel regions. */
++final class BackpackSidebarSortClientAssertions {
++    static void verify(ClientGameTestContext context, TestSingleplayerContext world) {
++        for (boolean crafting : new boolean[]{false, true}) {
++            world.getServer().runOnServer(server -> {
++                var p = server.getPlayerList().getPlayers().getFirst();
++                p.getInventory().clearContent(); p.inventoryMenu.setCarried(ItemStack.EMPTY);
++                p.getInventory().setItem(0, bag());
++                p.getInventory().setItem(9, new ItemStack(Items.DIRT, 11));
++                p.getInventory().setItem(10, new ItemStack(Items.IRON_INGOT, 7));
++                if (crafting) {
++                    p.level().setBlockAndUpdate(p.blockPosition(), net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState());
++                    p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, ignored) ->
++                            new net.minecraft.world.inventory.CraftingMenu(id, inventory,
++                                    net.minecraft.world.inventory.ContainerLevelAccess.create(p.level(), p.blockPosition())),
++                            Component.literal("Sidebar sort")));
++                } else p.inventoryMenu.broadcastFullState();
++            });
++            if (crafting) context.waitForScreen(net.minecraft.client.gui.screens.inventory.CraftingScreen.class);
++            else {
++                context.waitFor(client -> client.player.getInventory().getItem(0).is(RemnantItemRegistration.BACKPACK_BASIC));
++                context.runOnClient(client -> client.setScreenAndShow(new InventoryScreen(client.player)));
++            }
++            context.waitFor(client -> ((BackpackPanelMenuAccess) client.player.containerMenu)
++                    .totem$getBackpackPanel().selectedInventorySlot() == 0);
++            context.waitTicks(3);
++            for (int area = 0; area < 4; area++) {
++                world.getServer().runOnServer(server -> {
++                    var p = server.getPlayerList().getPlayers().getFirst();
++                    p.getInventory().setItem(0, bag()); p.containerMenu.broadcastFullState();
++                });
++                context.waitFor(client -> ItemStack.matches(bag(), client.player.getInventory().getItem(0)));
++                int region = area;
++                int[] point = context.computeOnClient(client -> {
++                    var screen = (AbstractContainerScreen<?>) client.gui.screen();
++                    var access = (BackpackPanelMenuAccess) screen.getMenu(); var layout = (BackpackSidebarLayout) screen;
++                    var slot = screen.getMenu().getSlot(access.totem$getBackpackPanelSlotStart() + (region == 1 ? 8 : 0));
++                    double x = layout.remnant$left() + slot.x + (region == 3 ? -5 : 8);
++                    double y = layout.remnant$top() + slot.y + (region == 2 ? -10 : 8);
++                    require(layout.remnant$contains(x, y), "Sort point outside sidebar");
++                    if (region >= 2) require(layout.remnant$hoveredSlot(x, y) == null, "Frame point overlapped a slot");
++                    return new int[]{(int)Math.round(x * client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth()),
++                            (int)Math.round(y * client.getWindow().getScreenHeight() / client.getWindow().getGuiScaledHeight())};
++                });
++                context.getInput().setCursorPos(point[0], point[1]); context.waitTicks(2);
++                context.runOnClient(client -> ObserverPacketProbe.reset());
++                if (region == 3) context.runOnClient(client -> {
++                    var screen = (AbstractContainerScreen<?>) client.gui.screen();
++                    var stale = screen.getMenu().slots.stream().filter(s -> s.container == client.player.getInventory()
++                            && s.getContainerSlot() == 9).findFirst().orElseThrow();
++                    require(new RemnantSortClientProvider().apply(screen, stale), "Shared shortcut ignored sidebar frame");
++                });
++                else context.getInput().pressMouse(2);
++                context.waitFor(client -> sorted(client.player.getInventory().getItem(0)));
++                context.runOnClient(client -> require(ObserverPacketProbe.lastSort() != null
++                        && ObserverPacketProbe.lastHoveredSort() == null, "Sidebar did not target selected backpack"));
++                world.getServer().runOnServer(server -> {
++                    var p = server.getPlayerList().getPlayers().getFirst();
++                    require(sorted(p.getInventory().getItem(0)), "Sidebar sort was not persisted");
++                    require(p.getInventory().getItem(9).is(Items.DIRT) && p.getInventory().getItem(9).getCount() == 11
++                            && p.getInventory().getItem(10).getCount() == 7, "Sidebar sort changed player inventory");
++                });
++                context.takeScreenshot("backpack-sidebar-sort-" + (crafting ? "crafting-" : "inventory-") + area);
++            }
++            if (crafting) {
++                context.runOnClient(client -> client.player.closeContainer()); context.waitForScreen(null);
++                world.getServer().waitFor(server -> {
++                    var p = server.getPlayerList().getPlayers().getFirst(); return p.containerMenu == p.inventoryMenu;
++                });
++            } else { context.runOnClient(client -> client.setScreenAndShow(null)); context.waitForScreen(null); }
++        }
++    }
++    private static ItemStack bag() {
++        var bag = new ItemStack(RemnantItemRegistration.BACKPACK_BASIC);
++        bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(
++                new ItemStack(Items.DIRT, 2), new ItemStack(Items.APPLE, 3), new ItemStack(Items.DIRT, 3))));
++        return bag;
++    }
++    private static boolean sorted(ItemStack bag) {
++        if (!bag.is(RemnantItemRegistration.BACKPACK_BASIC)) return false;
++        var items = bag.get(DataComponents.CONTAINER).nonEmptyItemCopyStream().toList();
++        return items.size() == 2 && items.get(0).is(Items.APPLE) && items.get(0).getCount() == 3
++                && items.get(1).is(Items.DIRT) && items.get(1).getCount() == 5;
++    }
++    private static void require(boolean ok, String message) { if (!ok) throw new AssertionError(message); }
++}
+diff --git a/src/gametest/java/dev/totem/remnant/client/BackpackOpenSortClientAssertions.java b/src/gametest/java/dev/totem/remnant/client/BackpackOpenSortClientAssertions.java
+new file mode 100644
+index 0000000..f80a215
+--- /dev/null
++++ b/src/gametest/java/dev/totem/remnant/client/BackpackOpenSortClientAssertions.java
+@@ -0,0 +1,88 @@
++package dev.totem.remnant.client;
++
++import dev.totem.remnant.client.screen.BackpackScreen;
++import dev.totem.remnant.client.screen.BackpackSidebarLayout;
++import dev.totem.remnant.inventory.BackpackMenu;
++import dev.totem.remnant.registry.RemnantItemRegistration;
++import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
++import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
++import net.minecraft.core.component.DataComponents;
++import net.minecraft.world.InteractionHand;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.Items;
++import net.minecraft.world.item.component.ItemContainerContents;
++import java.util.ArrayList;
++import java.util.List;
++
++/** Open through the production right-click action and middle-click each storage/player region. */
++final class BackpackOpenSortClientAssertions {
++    static void verify(ClientGameTestContext context, TestSingleplayerContext world) {
++        for (boolean death : new boolean[]{false, true}) for (int area = 0; area < 4; area++) {
++            world.getServer().runOnServer(server -> {
++                var p = server.getPlayerList().getPlayers().getFirst(); p.getInventory().clearContent();
++                p.inventoryMenu.setCarried(ItemStack.EMPTY); p.getInventory().setSelectedSlot(0);
++                p.getInventory().setItem(0, bag(death));
++                p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 7));
++                p.getInventory().setItem(10, new ItemStack(Items.COBBLESTONE, 11)); p.inventoryMenu.broadcastFullState();
++            });
++            context.waitFor(client -> ItemStack.matches(bag(death), client.player.getMainHandItem()));
++            context.runOnClient(client -> client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND));
++            context.waitForScreen(BackpackScreen.class);
++            context.waitFor(client -> client.player.containerMenu.getSlot(0).hasItem());
++            int region = area;
++            int[] point = context.computeOnClient(client -> {
++                var screen = (BackpackScreen) client.gui.screen(); var menu = screen.getMenu();
++                var layout = (BackpackSidebarLayout) (Object) screen;
++                require(!screen.containsStorage(layout.remnant$left() + BackpackMenu.UPGRADE_PANEL_X + 8,
++                        layout.remnant$top() + 18), "Upgrade panel admitted as storage");
++                require(!screen.containsStorage(layout.remnant$left() + BackpackMenu.CRAFTING_RESULT_X + 8,
++                        layout.remnant$top() + BackpackMenu.CRAFTING_RESULT_Y + 8), "Crafting result admitted as storage");
++                var slot = region == 3 ? menu.slots.stream().filter(s -> s.container == client.player.getInventory()
++                        && s.getContainerSlot() == 9).findFirst().orElseThrow() : menu.getSlot(region == 1 ? 8 : 0);
++                double x = layout.remnant$left() + slot.x + (region == 2 ? -5 : 8);
++                double y = layout.remnant$top() + slot.y + 8;
++                require(screen.containsStorage(x, y) == (region != 3), "Open backpack region hitbox mismatch");
++                return new int[]{(int)Math.round(x * client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth()),
++                        (int)Math.round(y * client.getWindow().getScreenHeight() / client.getWindow().getGuiScaledHeight())};
++            });
++            context.getInput().setCursorPos(point[0], point[1]); context.waitTicks(2);
++            context.runOnClient(client -> ObserverPacketProbe.reset()); context.getInput().pressMouse(2);
++            context.waitFor(client -> region == 3 ? client.player.getInventory().getItem(9).is(Items.COBBLESTONE)
++                    : client.player.containerMenu.getSlot(0).getItem().is(Items.APPLE));
++            context.runOnClient(client -> require(ObserverPacketProbe.lastSort() != null
++                    && ObserverPacketProbe.lastHoveredSort() == null, "Open backpack did not use region sort"));
++            world.getServer().runOnServer(server -> {
++                var p = server.getPlayerList().getPlayers().getFirst();
++                require(p.containerMenu instanceof BackpackMenu, "Open menu unexpectedly closed");
++                var root = p.getInventory().getItem(0);
++                if (region == 3) {
++                    require(ItemStack.matches(root, bag(death)), "Player-region sort changed open backpack");
++                    require(p.getInventory().getItem(9).is(Items.COBBLESTONE) && p.getInventory().getItem(9).getCount() == 11
++                            && p.getInventory().getItem(10).is(Items.IRON_INGOT) && p.getInventory().getItem(10).getCount() == 7,
++                            "Open backpack player-region sort failed");
++                } else {
++                    var items = root.get(DataComponents.CONTAINER).nonEmptyItemCopyStream().toList();
++                    require(items.size() == (death ? 3 : 2) && items.get(0).is(Items.APPLE) && items.get(0).getCount() == 3
++                            && items.get(1).is(Items.DIRT) && items.get(1).getCount() == 5
++                            && (!death || ItemStack.matches(items.get(2), bag(false))), "Open storage sort lost contents or sorted captured bag");
++                    require(p.getInventory().getItem(9).is(Items.IRON_INGOT) && p.getInventory().getItem(9).getCount() == 7
++                            && p.getInventory().getItem(10).is(Items.COBBLESTONE) && p.getInventory().getItem(10).getCount() == 11,
++                            "Open storage sort changed player inventory");
++                }
++            });
++            context.takeScreenshot("backpack-open-sort-" + (death ? "death-" : "ordinary-") + area);
++            context.runOnClient(client -> client.player.closeContainer()); context.waitForScreen(null);
++            world.getServer().waitFor(server -> {
++                var p = server.getPlayerList().getPlayers().getFirst(); return p.containerMenu == p.inventoryMenu;
++            });
++        }
++    }
++    private static ItemStack bag(boolean death) {
++        var bag = new ItemStack(death ? RemnantItemRegistration.DEATH_BACKPACK : RemnantItemRegistration.BACKPACK_BASIC);
++        var items = new ArrayList<ItemStack>();
++        if (death) items.add(bag(false));
++        items.addAll(List.of(new ItemStack(Items.DIRT, 2), new ItemStack(Items.APPLE, 3), new ItemStack(Items.DIRT, 3)));
++        bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items)); return bag;
++    }
++    private static void require(boolean ok, String message) { if (!ok) throw new AssertionError(message); }
++}

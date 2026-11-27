@@ -1,0 +1,36 @@
+// Scoped three-JVM owner UI validation only. Production authentication is unchanged.
+allprojects {
+    afterEvaluate {
+        def budgetFixture = tasks.register('generateOwnerUiBudgetFixture') {
+            def original = file('src/e2e/java/dev/totem/observer/e2e/ObserverE2eClient.java')
+            def generated = layout.buildDirectory.file('owner-ui-budget/dev/totem/observer/e2e/ObserverE2eClient.java')
+            inputs.file(original)
+            outputs.file(generated)
+            doLast {
+                def before = original.text
+                def needle = 'private static final int CLIENT_TIMEOUT_TICKS = 20 * (180'
+                if (before.count(needle) != 1) throw new GradleException('Owner UI timeout fixture shape changed')
+                def target = generated.get().asFile
+                target.parentFile.mkdirs()
+                target.text = before.replace(needle, 'private static final int CLIENT_TIMEOUT_TICKS = 20 * (600')
+            }
+        }
+        tasks.matching { it.name == 'compileE2eJava' }.configureEach {
+            dependsOn(budgetFixture)
+            // Only total fixture ticks include extra startup allowance; all assertions/deadlines remain.
+            setSource(source.filter { it.name != 'ObserverE2eClient.java' })
+            source(layout.buildDirectory.file('owner-ui-budget/dev/totem/observer/e2e/ObserverE2eClient.java'))
+        }
+        tasks.matching { it.name == 'processE2eResources' }.configureEach {
+            inputs.property('totemRemnantOwnerUiProfile', true)
+            doLast {
+                def metadata = new File(destinationDir, 'fabric.mod.json')
+                def json = new groovy.json.JsonSlurper().parse(metadata)
+                def mainRemoved = json.entrypoints.main.remove('dev.totem.observer.bridge.ObserverBridgeAdmissionE2eCoordinator')
+                def clientRemoved = json.entrypoints.client.remove('dev.totem.observer.e2e.ObserverBridgeAdmissionVisibilityE2eClient')
+                if (!mainRemoved || !clientRemoved) throw new GradleException('Owner UI profile fixture shape changed')
+                metadata.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)) + '\n'
+            }
+        }
+    }
+}

@@ -1,0 +1,10 @@
+allprojects {
+    afterEvaluate {
+        tasks.matching { it.name == 'runProductionClientGameTest' }.configureEach {
+            programArgs.addAll(['--graphicsBackend', 'VULKAN'])
+        }
+        tasks.matching { it.name == 'runRemnantRestartProbe' }.configureEach {
+            args('--port', '0')
+        }
+    }
+}
