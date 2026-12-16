@@ -286,8 +286,8 @@ public final class BackpackInventoryPanelVisualGameTest implements FabricClientG
             context.getInput().setCursorPos(resultSlot[0], resultSlot[1]);
             String cursorState = context.computeOnClient(client -> {
                 BackpackScreen screen = (BackpackScreen) client.gui.screen();
-                double cursorX = client.mouseHandler.xpos();
-                double cursorY = client.mouseHandler.ypos();
+                double cursorX = client.mouseHandler.getScaledXPos(client.getWindow()) * ((double) client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth());
+                double cursorY = client.mouseHandler.getScaledYPos(client.getWindow()) * ((double) client.getWindow().getScreenHeight() / client.getWindow().getGuiScaledHeight());
                 double xScale = (double) client.getWindow().getScreenWidth()
                         / client.getWindow().getGuiScaledWidth();
                 double yScale = (double) client.getWindow().getScreenHeight()
@@ -311,7 +311,7 @@ public final class BackpackInventoryPanelVisualGameTest implements FabricClientG
                         + client.getWindow().getGuiScaledHeight()
                         + ", left/top=" + left + "," + top
                         + ", outside=" + screen.hasClickedOutside(
-                        logicalX, logicalY, left, top)
+                        logicalX, logicalY)
                         + ", resultActive=" + screen.getMenu().craftingResultSlot().isActive();
             });
             context.getInput().pressMouse(0);
@@ -392,9 +392,7 @@ public final class BackpackInventoryPanelVisualGameTest implements FabricClientG
                 int top = (screen.height - (114 + 4 * 18)) / 2;
                 if (!screen.hasClickedOutside(
                         left + BackpackMenu.CRAFTING_RESULT_X + 9,
-                        top + BackpackMenu.CRAFTING_RESULT_Y + 9,
-                        left,
-                        top)) {
+                        top + BackpackMenu.CRAFTING_RESULT_Y + 9)) {
                     throw new AssertionError("Absent crafting panel still intercepted pointer input");
                 }
             });
@@ -425,9 +423,7 @@ public final class BackpackInventoryPanelVisualGameTest implements FabricClientG
                         || menu.craftingInputSlots().stream().anyMatch(slot -> !slot.isActive())
                         || screen.hasClickedOutside(
                         left + BackpackMenu.CRAFTING_RESULT_X + 9,
-                        top + BackpackMenu.CRAFTING_RESULT_Y + 9,
-                        left,
-                        top)) {
+                        top + BackpackMenu.CRAFTING_RESULT_Y + 9)) {
                     throw new AssertionError("Installed crafting panel was not visible and interactive");
                 }
             });

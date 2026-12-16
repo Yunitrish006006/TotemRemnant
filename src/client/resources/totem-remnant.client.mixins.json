@@ -4,12 +4,15 @@
   "package": "dev.totem.remnant.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "MenuScreensMixin",
     "InventoryScreenBackpackPanelMixin",
     "ItemEntityRenderStateMixin",
     "ItemEntityRendererMixin",
     "BackpackItemMouseActionMixin",
+    "BackpackSlotWidgetMixin",
     "SidebarAbstractRecipeBookScreenAccessor",
     "SidebarRecipeBookComponentAccessor",
+    "SidebarWidgetVisibilityAccessor",
     "SidebarRecipeBookPageAccessor",
     "SidebarMenuDataAccessor",
     "SidebarRecipeBookGuardMixin",
@@ -21,8 +24,7 @@
     "SidebarMerchantScreenAccessor",
     "SidebarStonecutterScreenAccessor",
     "SidebarLoomScreenAccessor",
-    "SidebarAnvilInputGuardMixin",
-    "SidebarWorkstationScrollMixin"
+    "SidebarAnvilInputGuardMixin"
   ],
   "injectors": {
     "defaultRequire": 1

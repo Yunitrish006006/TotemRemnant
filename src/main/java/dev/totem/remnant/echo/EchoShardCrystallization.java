@@ -62,8 +62,9 @@ public final class EchoShardCrystallization {
         serverPlayer.awardStat(Stats.ITEM_USED.get(Items.AMETHYST_SHARD));
         serverLevel.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE,
                 SoundSource.BLOCKS, 1.0F, 0.9F);
-        serverLevel.playSound(null, pos, SoundEvents.SCULK_BLOCK_BREAK,
-                SoundSource.BLOCKS, 0.75F, 1.25F);
+        serverLevel.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK_SOUND_SET)
+                .getOrThrow(net.minecraft.world.level.block.sounds.BlockSoundSets.SCULK).value().breakSound()
+                .ifPresent(sound -> serverLevel.playSound(null, pos, sound.value(), SoundSource.BLOCKS, 0.75F, 1.25F));
         serverLevel.sendParticles(ParticleTypes.SCULK_SOUL,
                 pos.getX() + 0.5D, pos.getY() + 0.65D, pos.getZ() + 0.5D,
                 8, 0.25D, 0.25D, 0.25D, 0.01D);

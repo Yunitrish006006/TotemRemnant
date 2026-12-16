@@ -4,7 +4,7 @@ import dev.totem.remnant.item.BackpackTooltip;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
 /** Uses the native bundle slot sprites and integer geometry with backpack slot semantics. */
@@ -30,10 +30,10 @@ public final class ClientBackpackTooltip implements ClientTooltipComponent {
             int sy = y + i / COLUMNS * SLOT_SIZE;
             boolean selected = contents.firstShownIndex() + i == contents.selectedIndex();
             var item = shown.get(i).create();
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, selected ? SELECTED_BACK : SLOT, sx, sy, SLOT_SIZE, SLOT_SIZE);
+            graphics.blitSprite(GuiPipeline.TEXTURED, selected ? SELECTED_BACK : SLOT, sx, sy, SLOT_SIZE, SLOT_SIZE);
             graphics.item(item, sx + 4, sy + 4, i);
             graphics.itemDecorations(font, item, sx + 4, sy + 4);
-            if (selected) graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SELECTED_FRONT, sx, sy, SLOT_SIZE, SLOT_SIZE);
+            if (selected) graphics.blitSprite(GuiPipeline.TEXTURED, SELECTED_FRONT, sx, sy, SLOT_SIZE, SLOT_SIZE);
         }
     }
 }

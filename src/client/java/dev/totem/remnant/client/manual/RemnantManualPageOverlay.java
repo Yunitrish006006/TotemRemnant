@@ -5,7 +5,7 @@ import dev.totem.core.api.v1.client.manual.TotemManualPageRenderContext;
 import dev.totem.remnant.manual.RemnantManualRecipeSync;
 import dev.totem.remnant.network.RemnantManualRecipesPayload;
 import dev.totem.remnant.registry.RemnantGameRules;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -116,7 +116,7 @@ public final class RemnantManualPageOverlay {
         for (int slot = 0; slot < 9; slot++) {
             int x = gridLeft + slot % 3 * 18;
             int y = gridTop + slot / 3 * 18;
-            context.graphics().blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x, y, 18, 18);
+            context.graphics().blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, x, y, 18, 18);
 
             ItemStack ingredient = ingredientAt(recipe, slot);
             if (!ingredient.isEmpty()) {
@@ -124,11 +124,11 @@ public final class RemnantManualPageOverlay {
             }
         }
 
-        context.graphics().blit(RenderPipelines.GUI_TEXTURED, CRAFTING_BACKGROUND,
+        context.graphics().blit(GuiPipeline.TEXTURED, CRAFTING_BACKGROUND,
                 gridLeft + 60, gridTop + 20, 89.0F, 34.0F, 15, 15, 256, 256);
         int resultX = gridLeft + 79;
         int resultY = gridTop + 18;
-        context.graphics().blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE,
+        context.graphics().blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE,
                 resultX, resultY, 18, 18);
         renderStack(context, recipe.result(), resultX, resultY);
         context.graphics().itemDecorations(context.font(), recipe.result(), resultX + 1, resultY + 1);
@@ -156,17 +156,17 @@ public final class RemnantManualPageOverlay {
 
             for (int slot = 0; slot < 3; slot++) {
                 int x = gridLeft + slot * 18;
-                context.graphics().blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE,
+                context.graphics().blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE,
                         x, rowTop, 18, 18);
                 if (recipe != null && recipe.available() && slot < recipe.ingredients().size()) {
                     renderStack(context, recipe.ingredients().get(slot), x, rowTop);
                 }
             }
 
-            context.graphics().blit(RenderPipelines.GUI_TEXTURED, CRAFTING_BACKGROUND,
+            context.graphics().blit(GuiPipeline.TEXTURED, CRAFTING_BACKGROUND,
                     gridLeft + 58, rowTop + 2, 89.0F, 34.0F, 15, 15, 256, 256);
             int resultX = gridLeft + 78;
-            context.graphics().blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE,
+            context.graphics().blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE,
                     resultX, rowTop, 18, 18);
             if (recipe != null && recipe.available()) {
                 renderStack(context, recipe.result(), resultX, rowTop);

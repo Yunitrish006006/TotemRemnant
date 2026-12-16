@@ -60,7 +60,7 @@ final class BackpackSidebarSortClientAssertions {
                             (int)Math.round(y * client.getWindow().getScreenHeight() / client.getWindow().getGuiScaledHeight())};
                 });
                 context.getInput().setCursorPos(point[0], point[1]); context.waitTicks(2);
-                context.runOnClient(client -> ObserverPacketProbe.reset());
+                context.runOnClient(client -> ClientPacketProbe.reset());
                 if (region == 3) context.runOnClient(client -> {
                     var screen = (AbstractContainerScreen<?>) client.gui.screen();
                     var stale = screen.getMenu().slots.stream().filter(s -> s.container == client.player.getInventory()
@@ -84,19 +84,19 @@ final class BackpackSidebarSortClientAssertions {
                         var layout = (BackpackSidebarLayout) screen;
                         var access = (BackpackPanelMenuAccess) screen.getMenu();
                         var slot = screen.getMenu().getSlot(access.totem$getBackpackPanelSlotStart());
-                        ObserverPacketProbe.reset();
+                        ClientPacketProbe.reset();
                         screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(
                                 layout.remnant$left() + slot.x + 8.0, layout.remnant$top() + slot.y + 8.0,
                                 new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE, 0)), false);
-                        var request = ObserverPacketProbe.lastSort();
+                        var request = ClientPacketProbe.lastSort();
                         require(request != null && screen.getMenu().getSlot(request.hoveredSlot())
                                 instanceof dev.totem.remnant.inventory.BackpackPanelSlot,
                                 "Sidebar event coordinates routed sort to player inventory");
                     });
                 } else context.getInput().pressMouse(2);
                 context.waitFor(client -> sorted(client.player.getInventory().getItem(0)));
-                context.runOnClient(client -> require(ObserverPacketProbe.lastSort() != null
-                        && ObserverPacketProbe.lastHoveredSort() == null, "Sidebar did not target selected backpack"));
+                context.runOnClient(client -> require(ClientPacketProbe.lastSort() != null
+                        && ClientPacketProbe.lastHoveredSort() == null, "Sidebar did not target selected backpack"));
                 world.getServer().runOnServer(server -> {
                     var p = server.getPlayerList().getPlayers().getFirst();
                     require(sorted(p.getInventory().getItem(0)), "Sidebar sort was not persisted");

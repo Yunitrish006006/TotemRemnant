@@ -79,12 +79,11 @@ public final class BackpackWorkstationClientGameTest implements FabricClientGame
         context.runOnClient(client->{
             System.out.println("SIDEBAR_POINTER requested="+point[0]+","+point[1]+" actual="
                     +client.mouseHandler.getScaledXPos(client.getWindow())+","+client.mouseHandler.getScaledYPos(client.getWindow())
-                    +" screen="+client.gui.screen().getClass().getName()+" readonly="
-                    +(client.gui.screen() instanceof dev.totem.core.api.v1.client.observer.ObserverReadOnlyScreen marker&&marker.totem$isObserverReadOnly()));
-            ObserverPacketProbe.reset();
+                    +" screen="+client.gui.screen().getClass().getName());
+            ClientPacketProbe.reset();
         });
         context.getInput().pressMouse(1);context.waitTicks(2);
-        context.runOnClient(client->System.out.println("SIDEBAR_CLICK packets="+ObserverPacketProbe.packetTypes()));
+        context.runOnClient(client->System.out.println("SIDEBAR_CLICK packets="+ClientPacketProbe.packetTypes()));
     }
     private static String state(AbstractContainerMenu menu) {
         var access=(BackpackPanelMenuAccess)menu;var panel=access.totem$getBackpackPanel();

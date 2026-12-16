@@ -8,9 +8,11 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -54,9 +56,9 @@ abstract class InventoryScreenBackpackPanelMixin extends Screen implements dev.t
     @Shadow @Final protected int imageHeight;
     @Shadow protected int leftPos;
     @Shadow protected int topPos;
-    @Shadow protected Slot hoveredSlot;
-    @Shadow private Slot getHoveredSlot(double x, double y) { throw new AssertionError(); }
-    @Shadow @Final protected Set<Slot> quickCraftSlots;
+    @Shadow @Final private List<SlotGroup> slotGroups;
+    @Shadow @Final protected Set<SlotWidget> quickCraftSlots;
+    @Shadow protected abstract void updateSlotWidgets();
     @Unique private int totem$firstRow;
     @Unique private int totem$columns = 9;
     @Unique private int totem$visibleRows;
@@ -65,15 +67,15 @@ abstract class InventoryScreenBackpackPanelMixin extends Screen implements dev.t
     protected InventoryScreenBackpackPanelMixin(Component title) { super(title); }
 
     @Inject(method = "hasClickedOutside", at = @At("HEAD"), cancellable = true)
-    private void totem$insidePanel(double mouseX, double mouseY, int left, int top,
+    private void totem$insidePanel(double mouseX, double mouseY,
                                   CallbackInfoReturnable<Boolean> callback) {
         if (totem$overPanel(mouseX, mouseY)) callback.setReturnValue(false);
     }
 
-    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
-    private void totem$scrollPanel(double mouseX, double mouseY, double dx, double dy,
-                                   CallbackInfoReturnable<Boolean> callback) {
-        if (remnant$scrollPanel(mouseX, mouseY, dx, dy)) callback.setReturnValue(true);
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
+        return remnant$scrollPanel(mouseX, mouseY, dx, dy)
+                || super.mouseScrolled(mouseX, mouseY, dx, dy);
     }
 
     @Override public boolean remnant$scrollPanel(double mouseX, double mouseY, double dx, double dy) {
@@ -94,9 +96,6 @@ abstract class InventoryScreenBackpackPanelMixin extends Screen implements dev.t
     @Inject(method = "extractContents", at = @At("HEAD"))
     private void totem$prepareInteractiveBackpackPanel(
             GuiGraphicsExtractor graphics,
-            int mouseX,
-            int mouseY,
-            float partialTick,
             CallbackInfo callback
     ) {
         if (totem$observerReadOnly() && !((Object)this instanceof dev.totem.remnant.client.screen.SidebarProjection)) return;
@@ -111,10 +110,12 @@ abstract class InventoryScreenBackpackPanelMixin extends Screen implements dev.t
             totem$selectBackpack(access, -1);
             if (access.totem$layoutBackpackSlots(-10_000, -10_000, 1)) {
                 totem$clearTransientSlotState();
+                updateSlotWidgets();
             }
             return;
         }
 
+        Slot hoveredSlot = remnant$hoveredSlot(graphics.mouseX(), graphics.mouseY());
         if (!totem$observerReadOnly() && hoveredSlot != null && hoveredSlot.container == inventory
                 && BackpackPanelContainer.isBackpack(hoveredSlot.getItem())) {
             totem$selectBackpack(access, hoveredSlot.getContainerSlot());
@@ -135,7 +136,10 @@ abstract class InventoryScreenBackpackPanelMixin extends Screen implements dev.t
         int columns = totem$panelColumns(graphics.guiWidth());
         if (columns == 0) {
             totem$panelHeight=0;
-            if(access.totem$layoutBackpackWindow(-10_000,-10_000,1,0,0))totem$clearTransientSlotState();
+            if (access.totem$layoutBackpackWindow(-10_000, -10_000, 1, 0, 0)) {
+                totem$clearTransientSlotState();
+                updateSlotWidgets();
+            }
             return;
         }
         int panelWidth = totem$PANEL_HORIZONTAL_PADDING + columns * totem$SLOT_SIZE;
@@ -161,6 +165,7 @@ abstract class InventoryScreenBackpackPanelMixin extends Screen implements dev.t
                 columns, totem$firstRow, rows
         )) {
             totem$clearTransientSlotState();
+            updateSlotWidgets();
         }
 
         totem$renderPanelBackground(graphics, panelLeft, panelTop, panelWidth, panelHeight);
@@ -169,7 +174,7 @@ abstract class InventoryScreenBackpackPanelMixin extends Screen implements dev.t
             int slotTop = panelTop + totem$HEADER_HEIGHT
                     + slot / columns * totem$SLOT_SIZE;
             graphics.blitSprite(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     totem$SLOT_SPRITE,
                     slotLeft,
                     slotTop,
@@ -214,7 +219,14 @@ abstract class InventoryScreenBackpackPanelMixin extends Screen implements dev.t
     }
 
     @Override public boolean remnant$contains(double x,double y) { return totem$overPanel(x,y); }
-    @Override public Slot remnant$hoveredSlot(double x,double y) { return getHoveredSlot(x,y); }
+    @Override public Slot remnant$hoveredSlot(double x, double y) {
+        for (SlotGroup group : slotGroups) {
+            for (SlotWidget widget : group.children()) {
+                if (widget.isActive() && widget.isMouseOver(x, y)) return widget.slot();
+            }
+        }
+        return null;
+    }
     @Override public int remnant$left() { return leftPos; }
     @Override public int remnant$top() { return topPos; }
     @Override public int remnant$firstRow() { return totem$firstRow; }
@@ -227,7 +239,6 @@ abstract class InventoryScreenBackpackPanelMixin extends Screen implements dev.t
 
     @Unique
     private void totem$clearTransientSlotState() {
-        hoveredSlot = null;
         quickCraftSlots.clear();
     }
 
@@ -246,7 +257,7 @@ abstract class InventoryScreenBackpackPanelMixin extends Screen implements dev.t
     private int totem$leftBoundary() {
         if ((Object)this instanceof net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen<?> recipe) {
             var access=(SidebarAbstractRecipeBookScreenAccessor)recipe;
-            if (access.remnant$getRecipeBookComponent().isVisible() && !access.remnant$getWidthTooNarrow()) return leftPos - 147;
+            if (access.remnant$getRecipeBookComponent().isVisible() && !access.remnant$getRecipeBookComponent().isWidthTooNarrow()) return leftPos - 147;
         }
         return leftPos;
     }

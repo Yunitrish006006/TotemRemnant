@@ -1,0 +1,33 @@
+package dev.totem.remnant.mixin.client;
+
+import dev.totem.remnant.client.screen.BackpackScreen;
+import dev.totem.remnant.inventory.BackpackMenu;
+import dev.totem.remnant.registry.BackpackMenuRegistration;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.core.WritableRegistry;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Invoker;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(MenuScreens.class)
+abstract class MenuScreensMixin {
+    @Invoker("register")
+    private static <M extends AbstractContainerMenu, U extends Screen & MenuAccess<M>> void totem$register(
+            WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> registry,
+            MenuType<? extends M> type, MenuScreens.ScreenConstructor<M, U> factory) {
+        throw new AssertionError();
+    }
+
+    @Inject(method = "bootstrap", at = @At("TAIL"))
+    private static void totem$registerBackpackScreen(
+            WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> registry, CallbackInfo ci) {
+        MenuScreens.ScreenConstructor<BackpackMenu, BackpackScreen> factory = BackpackScreen::new;
+        totem$register(registry, BackpackMenuRegistration.BACKPACK, factory);
+    }
+}

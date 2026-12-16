@@ -3,7 +3,7 @@
   "package": "dev.totem.remnant.gametest.mixin.client",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "ObserverPacketProbeMixin"
+    "ClientPacketProbeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

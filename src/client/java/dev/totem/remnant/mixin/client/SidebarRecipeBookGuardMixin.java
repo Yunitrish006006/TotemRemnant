@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(RecipeBookComponent.class)
 abstract class SidebarRecipeBookGuardMixin {
     private static boolean remnant$readonly() { return Minecraft.getInstance().gui.screen() instanceof SidebarProjection; }
-    @Inject(method = {"toggleVisibility", "setVisible", "toggleFiltering", "sendUpdateSettings", "tick", "recipesUpdated", "checkSearchStringUpdate"}, at = @At("HEAD"), cancellable = true)
+    @Inject(method = {"toggleVisibility", "setVisible", "toggleFiltering", "sendUpdateSettings", "tick", "recipesUpdated", "checkSearchStringUpdate", "tryPlaceRecipe"}, at = @At("HEAD"), cancellable = true)
     private void remnant$blockMutation(CallbackInfo ci) { if (remnant$readonly()) ci.cancel(); }
-    @Inject(method = {"mouseClicked", "mouseDragged", "keyPressed", "keyReleased", "charTyped", "preeditUpdated", "tryPlaceRecipe"}, at = @At("HEAD"), cancellable = true)
+    @Inject(method = {"mouseClicked", "mouseDragged", "keyPressed", "keyReleased", "charTyped", "preeditUpdated"}, at = @At("HEAD"), cancellable = true)
     private void remnant$blockInput(CallbackInfoReturnable<Boolean> ci) { if (remnant$readonly()) ci.setReturnValue(true); }
 }

@@ -1,13 +1,13 @@
 package dev.totem.remnant.client;
 
-/** Test-only counter for packets attempted by a read-only Observer screen. */
-public final class ObserverPacketProbe {
+/** Test-only counter for client packets. */
+public final class ClientPacketProbe {
     private static int sends;
     private static int nonBackgroundSends;
     private static final java.util.List<String> packetTypes = new java.util.ArrayList<>();
     private static dev.totem.remnant.network.BackpackSortPayload lastSort;
     private static dev.totem.remnant.network.SortHoveredBackpackPayload lastHoveredSort;
-    private ObserverPacketProbe() { }
+    private ClientPacketProbe() { }
     public static void reset() { sends = 0; nonBackgroundSends = 0; lastSort = null; lastHoveredSort = null; packetTypes.clear(); }
     public static void record() { sends++; }
     public static void record(net.minecraft.network.protocol.Packet<?> packet) {

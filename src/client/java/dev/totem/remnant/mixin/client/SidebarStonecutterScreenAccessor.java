@@ -1,11 +1,11 @@
 package dev.totem.remnant.mixin.client;
 import net.minecraft.client.gui.screens.inventory.StonecutterScreen;
+import net.minecraft.client.gui.components.ScrollableLayout;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
+import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(StonecutterScreen.class)
 public interface SidebarStonecutterScreenAccessor {
-    @Accessor("scrollOffs") float remnant$getScrollOffs();
-    @Accessor("scrollOffs") void remnant$setScrollOffs(float value);
-    @Accessor("startIndex") int remnant$getStartIndex();
-    @Accessor("startIndex") void remnant$setStartIndex(int value);
+    @Accessor("recipeArea") ScrollableLayout remnant$getRecipeArea();
+    @Invoker("initButtons") void remnant$initButtons();
 }

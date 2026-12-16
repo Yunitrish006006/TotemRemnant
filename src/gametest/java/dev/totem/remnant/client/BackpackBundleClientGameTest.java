@@ -1,7 +1,5 @@
 package dev.totem.remnant.client;
 
-import dev.totem.core.api.v1.client.observer.*;
-import dev.totem.remnant.client.screen.RemnantBackpackObserverScreenProvider;
 import dev.totem.remnant.inventory.BackpackItemInteraction;
 import dev.totem.remnant.item.BackpackTooltip;
 import dev.totem.remnant.registry.RemnantDataComponents;
@@ -18,7 +16,6 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 public final class BackpackBundleClientGameTest implements FabricClientGameTest {
     @Override public void runTest(ClientGameTestContext context) {
@@ -107,36 +104,6 @@ public final class BackpackBundleClientGameTest implements FabricClientGameTest 
             });
             context.runOnClient(client -> client.player.closeContainer()); context.waitForScreen(null);
 
-            var handle = context.computeOnClient(client -> {
-                var slots = new ArrayList<ItemStack>(); for (int i = 0; i < 46; i++) slots.add(ItemStack.EMPTY);
-                var bag = client.player.getInventory().getItem(1).copy(); BackpackItemInteraction.select(bag, 0); slots.set(9, bag);
-                return new RemnantBackpackObserverScreenProvider().create(new ObserverScreenContext(UUID.randomUUID(), "Target", () -> {}),
-                        new ObserverScreenSnapshot("remnant_backpack", "", 1, 1, Component.literal("Backpack"),
-                                slots, new int[]{1, 1}, Map.of(), new byte[0]));
-            });
-            context.runOnClient(client -> {
-                client.setScreenAndShow(handle.screen());
-                var screen = (AbstractContainerScreen<?>) handle.screen(); var slot = screen.getMenu().getSlot(9);
-                var before = slot.getItem().copy(); var actions = new BackpackMouseActions(screen);
-                ObserverPacketProbe.reset();
-                screen.mouseScrolled(20, 20, 0, 1);
-                screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(20, 20,
-                        new net.minecraft.client.input.MouseButtonInfo(2, 0)), false);
-                new dev.totem.remnant.client.integration.RemnantSortClientProvider().apply(screen, slot);
-                actions.onMouseScrolled(0, 1, 9, slot.getItem()); actions.onStopHovering(slot);
-                require(ObserverPacketProbe.sends() == 0 && ItemStack.matches(before, slot.getItem()),
-                        "Observer wheel mutated stack or sent a packet");
-                verifyPreview(slot.getItem());
-                var updated = slot.getItem().copy(); BackpackItemInteraction.select(updated, 1);
-                var slots = new ArrayList<ItemStack>(screen.getMenu().getItems()); slots.set(9, updated);
-                handle.applySnapshot(new ObserverScreenSnapshot("remnant_backpack", "", 1, 2,
-                        Component.literal("Backpack"), slots, new int[]{1, 1}, Map.of(), new byte[0]));
-                verifyPreview(slot.getItem());
-                require(BackpackItemInteraction.selected(slot.getItem()) == 1 && ObserverPacketProbe.sends() == 0,
-                        "Observer tooltip did not follow remote selection without packets");
-            });
-            context.takeScreenshot("backpack-bundle-observer-read-only");
-            context.runOnClient(client -> client.setScreenAndShow(null));
             verifyLaterPage(context, world);
             BackpackSidebarSortClientAssertions.verify(context, world);
             BackpackOpenSortClientAssertions.verify(context, world);
@@ -241,12 +208,12 @@ public final class BackpackBundleClientGameTest implements FabricClientGameTest 
             System.out.println("HOVER_SORT_BEFORE menu=" + p.containerMenu.containerId + " state=" + p.containerMenu.getStateId());
         });
         move(context, 4); context.takeScreenshot("backpack-hover-chest-before-sort");
-        context.runOnClient(client -> ObserverPacketProbe.reset());
+        context.runOnClient(client -> ClientPacketProbe.reset());
         context.getInput().pressMouse(2);
         context.waitTicks(2);
-        context.runOnClient(client -> require(ObserverPacketProbe.lastHoveredSort() != null
-                && ObserverPacketProbe.lastHoveredSort().slot() == 4, "Native middle click did not target chest backpack slot4"));
-        var request = context.computeOnClient(client -> ObserverPacketProbe.lastHoveredSort());
+        context.runOnClient(client -> require(ClientPacketProbe.lastHoveredSort() != null
+                && ClientPacketProbe.lastHoveredSort().slot() == 4, "Native middle click did not target chest backpack slot4"));
+        var request = context.computeOnClient(client -> ClientPacketProbe.lastHoveredSort());
         world.getServer().runOnServer(server -> {
             var p = server.getPlayerList().getPlayers().getFirst(); var menu = p.containerMenu; var slot = menu.getSlot(4);
             System.out.println("HOVER_SORT_AFTER request=" + request.menuId() + "/" + request.stateId()
@@ -279,7 +246,7 @@ public final class BackpackBundleClientGameTest implements FabricClientGameTest 
                 .totem$getBackpackPanel().selectedInventorySlot() == 0);
         int index = context.computeOnClient(client -> ((dev.totem.remnant.inventory.BackpackPanelMenuAccess)
                 client.player.inventoryMenu).totem$getBackpackPanelSlotStart());
-        move(context, index); context.runOnClient(client -> ObserverPacketProbe.reset()); context.getInput().pressMouse(2);
+        move(context, index); context.runOnClient(client -> ClientPacketProbe.reset()); context.getInput().pressMouse(2);
         context.waitFor(client -> client.player.getInventory().getItem(0).get(DataComponents.CONTAINER)
                 .itemCopies().findFirst().orElse(ItemStack.EMPTY).is(Items.APPLE));
         world.getServer().runOnServer(server -> {
@@ -290,7 +257,7 @@ public final class BackpackBundleClientGameTest implements FabricClientGameTest 
                     && contents.get(2).is(Items.DIRT) && contents.get(2).getCount() == 5
                     && ItemStack.matches(contents.get(3), unsortedBag()), "Death sidebar did not sort outer contents and retain captured backpack");
         });
-        context.runOnClient(client -> require(ObserverPacketProbe.lastSort() != null, "Death sidebar used item sort"));
+        context.runOnClient(client -> require(ClientPacketProbe.lastSort() != null, "Death sidebar used item sort"));
         context.takeScreenshot("backpack-sidebar-middle-click-death-sorted");
         context.runOnClient(client -> client.player.closeContainer()); context.waitForScreen(null);
     }

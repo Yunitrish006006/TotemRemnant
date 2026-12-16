@@ -1,6 +1,6 @@
 package dev.totem.remnant.inventory;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import dev.totem.remnant.TotemRemnant;
 import dev.totem.remnant.inventory.ContainerNestingDiagnostics.Finding;
 import dev.totem.remnant.inventory.ContainerNestingDiagnostics.ScanReport;
@@ -11,6 +11,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.server.permissions.PermissionCheck;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,13 +27,13 @@ public final class ContainerSafetyAdmin {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(Commands.literal("totem")
                         .then(Commands.literal("containers")
-                                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_ADMIN))
+                                .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
                                 .then(Commands.literal("scan")
                                         .executes(context -> scanAll(context.getSource()))
-                                        .then(Commands.argument("player", StringArgumentType.word())
+                                        .then(Commands.argument("player", StringArgument.word())
                                                 .executes(context -> scanPlayer(
                                                         context.getSource(),
-                                                        StringArgumentType.getString(context, "player")
+                                                        StringArgument.getString(context, "player")
                                                 )))))));
     }
 
