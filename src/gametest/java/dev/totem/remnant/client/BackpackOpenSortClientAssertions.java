@@ -46,11 +46,11 @@ final class BackpackOpenSortClientAssertions {
                         (int)Math.round(y * client.getWindow().getScreenHeight() / client.getWindow().getGuiScaledHeight())};
             });
             context.getInput().setCursorPos(point[0], point[1]); context.waitTicks(2);
-            context.runOnClient(client -> ObserverPacketProbe.reset()); context.getInput().pressMouse(2);
+            context.runOnClient(client -> ClientPacketProbe.reset()); context.getInput().pressMouse(2);
             context.waitFor(client -> region == 3 ? client.player.getInventory().getItem(9).is(Items.COBBLESTONE)
                     : client.player.containerMenu.getSlot(0).getItem().is(Items.APPLE));
-            context.runOnClient(client -> require(ObserverPacketProbe.lastSort() != null
-                    && ObserverPacketProbe.lastHoveredSort() == null, "Open backpack did not use region sort"));
+            context.runOnClient(client -> require(ClientPacketProbe.lastSort() != null
+                    && ClientPacketProbe.lastHoveredSort() == null, "Open backpack did not use region sort"));
             world.getServer().runOnServer(server -> {
                 var p = server.getPlayerList().getPlayers().getFirst();
                 require(p.containerMenu instanceof BackpackMenu, "Open menu unexpectedly closed");

@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Yunitrish006006/TotemCore
-          ref: 424b90dc3929caa8c1afcfca7e63c50a64bde669
+          ref: b752da8effa78be92c6ce1d1cefef0931ad3f4d3
           path: .lockstep/TotemCore
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -40,9 +40,9 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x gradlew .lockstep/TotemCore/gradlew .lockstep/TotemVanillaTweaks/gradlew
-          .lockstep/TotemCore/gradlew -p .lockstep/TotemCore jar --console=plain
-          core_jar="${GITHUB_WORKSPACE}/.lockstep/TotemCore/build/libs/totem-core-0.7.23.jar"
-          .lockstep/TotemVanillaTweaks/gradlew -p .lockstep/TotemVanillaTweaks "-PtotemCoreJar=$core_jar" assemble --console=plain
+          .lockstep/TotemCore/gradlew -p .lockstep/TotemCore jar --init-script "${GITHUB_WORKSPACE}/.github/scripts/lavapipe.gradle" --console=plain
+          core_jar="${GITHUB_WORKSPACE}/.lockstep/TotemCore/build/libs/totem-core-0.7.25.jar"
+          .lockstep/TotemVanillaTweaks/gradlew -p .lockstep/TotemVanillaTweaks "-PtotemCoreJar=$core_jar" assemble --init-script "${GITHUB_WORKSPACE}/.github/scripts/lavapipe.gradle" --console=plain
           vanilla_version="$(sed -n 's/^mod_version=//p' .lockstep/TotemVanillaTweaks/gradle.properties)"
           echo "CORE_JAR=$core_jar" >> "$GITHUB_ENV"
           echo "VANILLA_JAR=${GITHUB_WORKSPACE}/.lockstep/TotemVanillaTweaks/build/libs/totem-vanilla-tweaks-${vanilla_version}.jar" >> "$GITHUB_ENV"

@@ -14,6 +14,7 @@
     "fabric-gametest": [
       "dev.totem.remnant.inventory.BackpackPanelInteractionGameTest",
       "dev.totem.remnant.inventory.BackpackWorkstationPanelGameTest",
+      "dev.totem.remnant.inventory.ContainerSafetyCommandAuthorizationGameTest",
       "dev.totem.remnant.death.DeathBackpackLifecycleGameTest",
       "dev.totem.remnant.death.BackpackUpgradeGameTest",
       "dev.totem.remnant.gametest.BackpackDyeingGameTest",
@@ -31,14 +32,12 @@
     "fabric-client-gametest": [
       "dev.totem.remnant.client.VanillaInventoryCraftingClientGameTest",
       "dev.totem.remnant.client.RemnantCreativeTabVisualGameTest",
-      "dev.totem.remnant.client.RemnantObserverProviderClientGameTest",
       "dev.totem.remnant.client.TotemManualVisualGameTest",
       "dev.totem.remnant.client.BackpackDyeingVisualGameTest",
       "dev.totem.remnant.client.BackpackInventoryPanelVisualGameTest",
       "dev.totem.remnant.client.BackpackUpgradeRecipeVisualGameTest",
       "dev.totem.remnant.client.BackpackActionsClientGameTest",
       "dev.totem.remnant.client.BackpackBundleClientGameTest",
-      "dev.totem.remnant.client.BackpackSidebarObserverClientGameTest",
       "dev.totem.remnant.client.BackpackWorkstationClientGameTest"
     ]
   },

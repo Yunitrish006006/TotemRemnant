@@ -253,7 +253,7 @@ public final class BackpackMenu extends ChestMenu {
 
     private void replaceClientSlot(int menuIndex, Slot original, int x, int y, boolean active) {
         ClientLayoutSlot replacement = new ClientLayoutSlot(
-                original.container, original.getContainerSlot(), x, y, active);
+                original.container, original.getContainerSlot(), x, y, active, original.getSection());
         replacement.index = menuIndex;
         slots.set(menuIndex, replacement);
     }
@@ -448,7 +448,7 @@ public final class BackpackMenu extends ChestMenu {
 
     private final class UpgradeSlot extends Slot {
         private UpgradeSlot(BackpackUpgradeInventory inventory, int index, int x, int y) {
-            super(inventory, index, x, y);
+            super(inventory, index, x, y, Slot.Section.INPUT);
         }
 
         @Override public boolean mayPlace(ItemStack stack) {
@@ -465,8 +465,8 @@ public final class BackpackMenu extends ChestMenu {
     private static final class ClientLayoutSlot extends Slot {
         private final boolean active;
 
-        private ClientLayoutSlot(Container container, int index, int x, int y, boolean active) {
-            super(container, index, x, y);
+        private ClientLayoutSlot(Container container, int index, int x, int y, boolean active, Slot.Section section) {
+            super(container, index, x, y, section);
             this.active = active;
         }
 
@@ -478,7 +478,7 @@ public final class BackpackMenu extends ChestMenu {
 
     private final class EmbeddedCraftingSlot extends Slot {
         private EmbeddedCraftingSlot(Container container, int index, int x, int y) {
-            super(container, index, x, y);
+            super(container, index, x, y, Slot.Section.INPUT);
         }
 
         @Override public boolean mayPlace(ItemStack stack) {

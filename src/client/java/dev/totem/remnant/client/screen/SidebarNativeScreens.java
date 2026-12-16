@@ -25,11 +25,11 @@ final class SidebarNativeScreens {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         InventoryView(RemotePlayer target, Runnable stop) { super(target); this.target = target; this.stop = stop; }
 
@@ -42,7 +42,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -65,11 +65,11 @@ final class SidebarNativeScreens {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         CraftingView(CraftingMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -82,7 +82,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -105,11 +105,11 @@ final class SidebarNativeScreens {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         EnchantingView(EnchantmentMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -122,7 +122,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -145,11 +145,11 @@ final class SidebarNativeScreens {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         ChestView(ChestMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -162,7 +162,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -185,11 +185,11 @@ final class SidebarNativeScreens {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         FurnaceView(FurnaceMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -202,7 +202,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -225,11 +225,11 @@ final class SidebarNativeScreens {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         SmokerView(SmokerMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -242,7 +242,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -265,11 +265,11 @@ final class SidebarNativeScreens {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         BlastFurnaceView(BlastFurnaceMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -282,7 +282,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -305,11 +305,11 @@ final class SidebarNativeScreens {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         AnvilView(AnvilMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -322,7 +322,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -338,18 +338,23 @@ final class SidebarNativeScreens {
             this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
         }
         @Override public void init() {
-            super.init(); remnant$applyRecipeState();
+            var state = (dev.totem.remnant.mixin.client.SidebarStonecutterScreenAccessor) (Object) this;
+            var previousArea = state.remnant$getRecipeArea();
+            if (previousArea != null) previousArea.visitWidgets(this::removeWidget);
+            super.init();
+            state.remnant$initButtons();
+            remnant$applyRecipeState();
             for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
         }
         private void remnant$applyRecipeState() {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         StonecutterView(StonecutterMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -362,7 +367,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -385,11 +390,11 @@ final class SidebarNativeScreens {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         SmithingView(SmithingMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -402,7 +407,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -425,11 +430,11 @@ final class SidebarNativeScreens {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         GrindstoneView(GrindstoneMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -442,7 +447,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -458,18 +463,26 @@ final class SidebarNativeScreens {
             this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
         }
         @Override public void init() {
-            super.init(); remnant$applyRecipeState();
+            var state = (dev.totem.remnant.mixin.client.SidebarLoomScreenAccessor) (Object) this;
+            var previousArea = state.remnant$getRecipeArea();
+            if (previousArea != null) previousArea.visitWidgets(this::removeWidget);
+            super.init();
+            state.remnant$setBannerStack(net.minecraft.world.item.ItemStack.EMPTY);
+            state.remnant$setDyeStack(net.minecraft.world.item.ItemStack.EMPTY);
+            state.remnant$setPatternStack(net.minecraft.world.item.ItemStack.EMPTY);
+            state.remnant$containerChanged();
+            remnant$applyRecipeState();
             for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
         }
         private void remnant$applyRecipeState() {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         LoomView(LoomMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -482,7 +495,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -505,11 +518,11 @@ final class SidebarNativeScreens {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         CartographyView(CartographyTableMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -522,7 +535,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -545,11 +558,11 @@ final class SidebarNativeScreens {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         BrewingView(BrewingStandMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -562,7 +575,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -585,11 +598,11 @@ final class SidebarNativeScreens {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         HopperView(HopperMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -602,7 +615,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }
@@ -618,18 +631,18 @@ final class SidebarNativeScreens {
             this.data=data.clone();this.metadata=java.util.Map.copyOf(metadata);
         }
         @Override public void init() {
-            super.init(); remnant$applyRecipeState();
+            super.init(); repositionElements(); remnant$applyRecipeState();
             for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
         }
         private void remnant$applyRecipeState() {
             RemnantSidebarObserverScreenProvider.recipeState(this,data,metadata);
             if ((Object)this instanceof AbstractRecipeBookScreen<?> recipe) {
                 var access=(dev.totem.remnant.mixin.client.SidebarAbstractRecipeBookScreenAccessor)recipe;
-                leftPos=access.remnant$getRecipeBookComponent().updateScreenPosition(width,imageWidth);
+                updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float delta) {
-            remnant$applyRecipeState();super.extractRenderState(g,x,y,delta);
+        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+            remnant$applyRecipeState();super.extractRenderState(g);
         }
         MerchantView(MerchantMenu menu, Inventory inventory, Component title, RemotePlayer target, Runnable stop) { super(menu, inventory, title); this.target = target; this.stop = stop; }
 
@@ -642,7 +655,7 @@ final class SidebarNativeScreens {
         @Override public boolean keyReleased(KeyEvent e) { return true; }
         @Override public boolean charTyped(CharacterEvent e) { return true; }
         @Override public boolean preeditUpdated(PreeditEvent e) { return true; }
-        @Override protected void slotClicked(Slot slot, int index, int button, ContainerInput input) { }
+        @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget slot, int index, int button, ContainerInput input) { }
         @Override protected void handleSlotStateChanged(int a, int b, boolean c) { }
         @Override public void containerTick() { }
         @Override public void removed() { }

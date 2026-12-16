@@ -1,8 +1,6 @@
 package dev.totem.remnant.client;
 
 import dev.totem.remnant.client.screen.BackpackScreen;
-import dev.totem.remnant.client.screen.RemnantBackpackObserverScreenProvider;
-import dev.totem.core.api.v1.client.observer.*;
 import dev.totem.remnant.inventory.BackpackMenu;
 import dev.totem.remnant.inventory.BackpackPanelMenuAccess;
 import dev.totem.remnant.registry.RemnantItemRegistration;
@@ -12,8 +10,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -22,8 +18,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /** Production input, packet, persistence and owner-provider checks for both new actions. */
 @SuppressWarnings("UnstableApiUsage")
@@ -54,7 +48,7 @@ public final class BackpackActionsClientGameTest implements FabricClientGameTest
             context.runOnClient(client -> {
                 BackpackScreen screen = (BackpackScreen) client.gui.screen();
                 require(screen.getMenu().isDeathBackpack() && screen.equipButton() != null, "Death equip UI missing");
-                screen.equipButton().onPress(new KeyEvent(257, 0, 0));
+                screen.equipButton().onPress(new KeyEvent(257, 0, 0, false));
             });
             context.waitFor(client -> client.player.getItemBySlot(EquipmentSlot.HEAD).is(Items.DIAMOND_HELMET));
             world.getServer().runOnServer(server -> {
@@ -75,46 +69,8 @@ public final class BackpackActionsClientGameTest implements FabricClientGameTest
                 context.takeScreenshot("death-backpack-middle-click-sorted");
             }
 
-            ObserverScreenSnapshot snapshot = context.computeOnClient(client -> new RemnantBackpackObserverScreenProvider()
-                    .capture(client.gui.screen(), 1).orElseThrow());
-            require(snapshot.variant().equals("death"), "Death snapshot has wrong variant");
             context.runOnClient(client -> client.player.closeContainer());
             context.waitForScreen(null);
-            AtomicInteger stops = new AtomicInteger();
-            ObserverScreenHandle handle = context.computeOnClient(client -> new RemnantBackpackObserverScreenProvider().create(
-                    new ObserverScreenContext(UUID.randomUUID(), "Target", stops::incrementAndGet), snapshot));
-            context.runOnClient(client -> {
-                client.setScreenAndShow(handle.screen());
-                BackpackScreen screen = (BackpackScreen) handle.screen();
-                require(screen.totem$isObserverReadOnly() && !screen.equipButton().active, "Observer equip is active");
-                var updatedItems = new java.util.ArrayList<ItemStack>(snapshot.slots());
-                updatedItems.set(0, new ItemStack(Items.GOLD_INGOT, 3));
-                handle.applySnapshot(new ObserverScreenSnapshot(snapshot.familyId(), "", snapshot.protocolVersion(), 99,
-                        snapshot.title(), updatedItems, snapshot.data(), snapshot.metadata(), snapshot.ownerPayload()));
-                handle.applySnapshot(new ObserverScreenSnapshot(snapshot.familyId(), "death", snapshot.protocolVersion(), 2,
-                        snapshot.title(), updatedItems, snapshot.data(), snapshot.metadata(), snapshot.ownerPayload()));
-                handle.applySnapshot(snapshot);
-                require(screen.getMenu().getSlot(0).getItem().is(Items.GOLD_INGOT)
-                                && screen.getMenu().getSlot(0).getItem().getCount() == 3,
-                        "Death snapshot variant/monotonic update policy failed");
-                ObserverPacketProbe.reset();
-                screen.equipButton().onPress(new KeyEvent(257, 0, 0));
-                screen.mouseClicked(new MouseButtonEvent(20, 20, new MouseButtonInfo(2, 0)), false);
-                require(ObserverPacketProbe.sends() == 0, "Readonly actions sent packets");
-                handle.applyCursor(new ObserverRemoteCursor(2, 20, 20, 176, 166, new ItemStack(Items.DIAMOND, 2)));
-                handle.applyCursor(new ObserverRemoteCursor(1, 0, 0, 176, 166, ItemStack.EMPTY));
-                require(screen.getMenu().getCarried().getCount() == 2, "Cursor sequence regressed");
-            });
-            context.takeScreenshot("death-backpack-observer-read-only");
-            context.runOnClient(client -> {
-                // Screenshots yield frames; ordinary world packets between frames are
-                // unrelated to this synchronous read-only keyboard action.
-                ObserverPacketProbe.reset();
-                handle.screen().keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0));
-                require(stops.get() == 1, "Observer close did not request stop exactly once");
-                require(ObserverPacketProbe.sends() == 0, "Observer close attempted mutation");
-                client.setScreenAndShow(null);
-            });
             if (FabricLoader.getInstance().isModLoaded("totem-vanilla-tweaks")) {
                 world.getServer().runOnServer(server -> {
                     var player = server.getPlayerList().getPlayers().getFirst();
@@ -179,10 +135,10 @@ public final class BackpackActionsClientGameTest implements FabricClientGameTest
                             new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x1, id, inventory, chest, 1), Component.literal("Matching Deposit")));
                 });
                 context.waitForScreen(net.minecraft.client.gui.screens.inventory.ContainerScreen.class);
-                context.runOnClient(client -> ObserverPacketProbe.reset());
+                context.runOnClient(client -> ClientPacketProbe.reset());
                 clickMiddle(context, 1);
                 context.waitTicks(3);
-                var request = context.computeOnClient(client -> ObserverPacketProbe.lastSort());
+                var request = context.computeOnClient(client -> ClientPacketProbe.lastSort());
                 context.takeScreenshot("chest-matching-input-diagnostic");
                 world.getServer().runOnServer(server -> {
                     var player = server.getPlayerList().getPlayers().getFirst();

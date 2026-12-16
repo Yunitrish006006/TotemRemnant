@@ -6,7 +6,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
@@ -108,7 +108,7 @@ public final class BackpackUpgradeRecipeVisualGameTest implements FabricClientGa
 
         @Override
         public void extractRenderState(
-                GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick
+                GuiGraphicsExtractor graphics
         ) {
             graphics.fill(0, 0, width, height, BACKGROUND);
             int panelLeft = (width - PANEL_WIDTH) / 2;
@@ -130,7 +130,7 @@ public final class BackpackUpgradeRecipeVisualGameTest implements FabricClientGa
             }
             graphics.centeredText(font, Component.literal("材料位置不可交換 · 產物皆為 1 個"),
                     width / 2, panelTop + PANEL_HEIGHT - 11, SECONDARY_TEXT);
-            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            super.extractRenderState(graphics);
         }
 
         private void renderRecipe(GuiGraphicsExtractor graphics, RecipeCard recipe, int left, int top) {
@@ -144,13 +144,13 @@ public final class BackpackUpgradeRecipeVisualGameTest implements FabricClientGa
             for (int index = 0; index < 9; index++) {
                 int x = gridLeft + index % 3 * 18;
                 int y = gridTop + index / 3 * 18;
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x, y, 18, 18);
+                graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, x, y, 18, 18);
                 graphics.item(recipe.ingredients().get(index), x + 1, y + 1);
             }
 
-            graphics.blit(RenderPipelines.GUI_TEXTURED, CRAFTING_BACKGROUND,
+            graphics.blit(GuiPipeline.TEXTURED, CRAFTING_BACKGROUND,
                     left + 60, top + 39, 89.0F, 34.0F, 15, 15, 256, 256);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE,
+            graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE,
                     left + 77, top + 37, 18, 18);
             graphics.item(recipe.result(), left + 78, top + 38);
         }

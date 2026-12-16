@@ -9,6 +9,4 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(AbstractRecipeBookScreen.class)
 public interface SidebarAbstractRecipeBookScreenAccessor {
     @Accessor("recipeBookComponent") RecipeBookComponent<?> remnant$getRecipeBookComponent();
-    @Accessor("widthTooNarrow") boolean remnant$getWidthTooNarrow();
-    @Accessor("widthTooNarrow") void remnant$setWidthTooNarrow(boolean value);
 }

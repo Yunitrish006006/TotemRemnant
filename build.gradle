@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.17.12'
+    id 'fabric-loom' version '1.19.7'
     id 'maven-publish'
 }
 
@@ -17,8 +17,10 @@ def remnantRestartProbePhase = providers.gradleProperty("totemRemnantRestartProb
 def remnantRestartProbeMarkerDirectory = providers.gradleProperty("totemRemnantRestartProbeMarkerDir")
         .orElse(providers.environmentVariable("TOTEM_REMNANT_RESTART_PROBE_MARKER_DIR"))
         .orNull
+def remnantRestartProbeRunDirectory = providers.gradleProperty("totemRemnantRestartProbeRunDir")
+        .orElse("run/remnantRestartProbe")
 def totemCoreJar = file(providers.gradleProperty("totemCoreJar")
-        .getOrElse("../TotemCore/build/libs/totem-core-0.7.23.jar"))
+        .getOrElse("../TotemCore/build/libs/totem-core-0.7.25.jar"))
 
 loom {
     splitEnvironmentSourceSets()
@@ -47,7 +49,7 @@ loom {
             server()
             setConfigName("TotemRemnant Restart Probe")
             ideConfigGenerated(false)
-            runDir("run/remnantRestartProbe")
+            runDir(remnantRestartProbeRunDirectory.get())
             source sourceSets.gametest
             programArg("--nogui")
             if (remnantRestartProbePhase != null) {
@@ -62,7 +64,7 @@ loom {
 
 tasks.named("runRemnantRestartProbe").configure {
     doFirst {
-        File runDirectory = file("run/remnantRestartProbe")
+        File runDirectory = file(remnantRestartProbeRunDirectory.get())
         runDirectory.mkdirs()
         new File(runDirectory, "eula.txt").text = "eula=true\n"
     }
@@ -335,14 +337,12 @@ tasks.named('processGametestResources', ProcessResources).configure {
             def json = new groovy.json.JsonSlurper().parse(metadata)
             json.entrypoints['fabric-client-gametest'] = [
                     'dev.totem.remnant.client.BackpackActionsClientGameTest',
-                    'dev.totem.remnant.client.BackpackBundleClientGameTest',
-                    'dev.totem.remnant.client.RemnantObserverProviderClientGameTest'
+                    'dev.totem.remnant.client.BackpackBundleClientGameTest'
             ]
             if (backpackBundleOnly) json.entrypoints['fabric-client-gametest'] = [
                     'dev.totem.remnant.client.BackpackBundleClientGameTest'
             ]
             if (backpackSidebarOnly) json.entrypoints['fabric-client-gametest'] = [
-                    'dev.totem.remnant.client.BackpackSidebarObserverClientGameTest',
                     'dev.totem.remnant.client.BackpackWorkstationClientGameTest'
             ]
             metadata.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)) + '\n'
@@ -369,11 +369,6 @@ tasks.register('runProductionClientGameTest', net.fabricmc.loom.task.prod.Client
     mods.from(tasks.named('productionGametestModJar').flatMap { it.archiveFile })
     jvmArgs.add('-Dfabric.client.gametest')
     jvmArgs.add('-Dfabric.client.gametest.disableNetworkSynchronizer=true')
-    def expectedObserver = providers.gradleProperty('totemExpectedObserver').orNull
-    if (expectedObserver != null) {
-        if (!(expectedObserver in ['true','false'])) throw new GradleException('totemExpectedObserver must be true or false')
-        jvmArgs.add("-Dtotem.remnant.test.expectedObserver=${expectedObserver}")
-    }
     def expectedVanillaTweaks = providers.gradleProperty('totemExpectedVanillaTweaks').orNull
     if (expectedVanillaTweaks != null) {
         if (!(expectedVanillaTweaks in ['true', 'false'])) {

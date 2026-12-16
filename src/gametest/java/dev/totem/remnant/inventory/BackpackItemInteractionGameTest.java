@@ -54,7 +54,7 @@ public final class BackpackItemInteractionGameTest {
             p.containerMenu = menu; menu.setCarried(bag);
             menu.clicked(0, 0, ContainerInput.PICKUP, p);
             require(chest.getItem(0).isEmpty() && items(bag).getFirst().getCount() == 37, "Held bag did not consume source");
-            var limited = new net.minecraft.world.inventory.Slot(chest, 1, 0, 0) {
+            var limited = new net.minecraft.world.inventory.Slot(chest, 1, 0, 0, net.minecraft.world.inventory.Slot.Section.CONTAINER) {
                 @Override public int getMaxStackSize(ItemStack item) { return 16; }
             };
             limited.index = 1; menu.slots.set(1, limited);

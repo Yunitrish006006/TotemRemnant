@@ -9,7 +9,7 @@ public final class BackpackPanelSlot extends Slot {
     private final BackpackPanelContainer backpack;
 
     public BackpackPanelSlot(BackpackPanelContainer backpack, int index, int x, int y) {
-        super(backpack, index, x, y);
+        super(backpack, index, x, y, Slot.Section.CONTAINER);
         this.backpack = backpack;
     }
 

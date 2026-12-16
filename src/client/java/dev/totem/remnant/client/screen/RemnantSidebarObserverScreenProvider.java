@@ -88,10 +88,11 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
             var book = ra.remnant$getRecipeBookComponent();
             var ba = (SidebarRecipeBookComponentAccessor)book;
             data[6] = book.isVisible() ? 1 : 0;
-            data[7] = ra.remnant$getWidthTooNarrow() ? 1 : 0;
+            data[7] = book.isWidthTooNarrow() ? 1 : 0;
             data[8] = ba.remnant$getFilterButton() != null && Boolean.TRUE.equals(ba.remnant$getFilterButton().getValue()) ? 1 : 0;
             data[9] = ba.remnant$getSearchBox() != null && !ba.remnant$getSearchBox().getValue().isBlank() ? 1 : 0;
-            if (ba.remnant$getSelectedTab() != null) metadata.put("tab", tabId(ba.remnant$getSelectedTab()));
+            if (ba.remnant$getTabManager().getCurrentTab() instanceof RecipeBookComponent.TabInfo selectedTab)
+                metadata.put("tab", tabId(selectedTab));
             var page = (SidebarRecipeBookPageAccessor)ba.remnant$getRecipeBookPage();
             metadata.put("page", Integer.toString(page.remnant$getCurrentPage()));
             metadata.put("pages", Integer.toString(page.remnant$getTotalPages()));
@@ -108,8 +109,8 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
         return Optional.of(new ObserverScreenSnapshot(familyId(), variant(screen), protocolVersion(), sequence,
                 screen.getTitle(), slots, data, metadata, workstationPayload));
     }
-    private static String tabId(RecipeBookTabButton tab) {
-        var category = tab.getCategory();
+    private static String tabId(RecipeBookComponent.TabInfo tab) {
+        var category = tab.category();
         if (category instanceof SearchRecipeBookCategory search) return "search:" + search.name();
         if (category instanceof net.minecraft.world.item.crafting.RecipeBookCategory recipe)
             return BuiltInRegistries.RECIPE_BOOK_CATEGORY.getKey(recipe).toString();
@@ -201,13 +202,17 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
         if (!(screen instanceof AbstractRecipeBookScreen<?> recipeScreen)) return;
         var ra=(SidebarAbstractRecipeBookScreenAccessor)recipeScreen;
         var book=ra.remnant$getRecipeBookComponent();var ba=(SidebarRecipeBookComponentAccessor)book;
-        ra.remnant$setWidthTooNarrow(data[7]!=0);ba.remnant$setWidthTooNarrow(data[7]!=0);ba.remnant$setVisible(data[6]!=0);
+        ba.remnant$setWidthTooNarrow(data[7]!=0);
+        ((SidebarWidgetVisibilityAccessor)(Object)book).remnant$setLocalVisible(data[6]!=0);
         if(data[6]==0)return;
         if(((SidebarRecipeBookPageAccessor)ba.remnant$getRecipeBookPage()).remnant$getMinecraft()==null)ba.remnant$initVisuals();
         if(ba.remnant$getFilterButton()!=null)ba.remnant$getFilterButton().setValue(data[8]!=0);
         if(ba.remnant$getSearchBox()!=null)ba.remnant$getSearchBox().setValue(data[9]!=0?"…":"");
-        for(var tab:ba.remnant$getTabButtons()) {
-            if(tabId(tab).equals(metadata.get("tab"))){tab.select();ba.remnant$setSelectedTab(tab);}else tab.unselect();
+        for(var tab:ba.remnant$getTabInfos()) {
+            if(tabId(tab).equals(metadata.get("tab"))) {
+                if(ba.remnant$getTabManager().getCurrentTab()!=tab) ba.remnant$getTabManager().setCurrentTab(tab,false);
+                break;
+            }
         }
         var page=ba.remnant$getRecipeBookPage();page.updateCollections(List.of(),data[8]!=0,false);
         var pa=(SidebarRecipeBookPageAccessor)page;

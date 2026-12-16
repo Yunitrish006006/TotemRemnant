@@ -3,8 +3,8 @@
 set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
-core_jar="${1:-../TotemCore/build/libs/totem-core-0.7.23.jar}"
-vanilla_jar="${2:-../TotemVanillaTweaks/build/libs/totem-vanilla-tweaks-0.1.31.jar}"
+core_jar="${1:-../TotemCore/build/libs/totem-core-0.7.25.jar}"
+vanilla_jar="${2:-../TotemVanillaTweaks/build/libs/totem-vanilla-tweaks-0.1.33.jar}"
 test -f "$core_jar"
 test -f "$vanilla_jar"
 artifacts="${TOTEM_ACTIONS_ARTIFACTS:-$repo_root/test-artifacts/safe-actions-$(date +%Y%m%d%H%M%S)}"

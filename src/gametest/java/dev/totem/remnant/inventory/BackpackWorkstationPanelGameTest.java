@@ -73,7 +73,7 @@ public final class BackpackWorkstationPanelGameTest {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         try {
             require(BackpackSidebarAdapters.variants().size() == 16,
-                    "Registered variants drifted from the native Observer contract");
+                    "Registered native sidebar variants changed");
             require(BackpackPanelMenuAccess.supports(player.inventoryMenu), "Inventory adapter was not attached");
             for (int rows = 1; rows <= 6; rows++) {
                 var menu = new ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x1, 20 + rows,

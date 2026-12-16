@@ -10,7 +10,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.PreeditEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -65,6 +65,7 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
         // Centre the backpack and both side panels as one combined interface.
         if (!backpackMenu.isDeathBackpack()) leftPos -= (BackpackMenu.CRAFTING_PANEL_X
                 + BackpackMenu.CRAFTING_PANEL_WIDTH - imageWidth) / 2;
+        updateSlotWidgets();
         enderAccessButton = Button.builder(Component.literal("◈"), ignored -> {
                     if (minecraft != null && minecraft.gameMode != null) {
                         minecraft.gameMode.handleInventoryButtonClick(
@@ -75,7 +76,7 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
                 .tooltip(Tooltip.create(Component.translatable(
                         "container.totem.backpack.ender_access")))
                 .build();
-        enderAccessButton.visible = backpackMenu.hasUpgrade(BackpackUpgradeType.ENDER_ACCESS);
+        enderAccessButton.setVisible(backpackMenu.hasUpgrade(BackpackUpgradeType.ENDER_ACCESS));
         enderAccessButton.active = !observerReadOnly;
         addRenderableWidget(enderAccessButton);
         if (backpackMenu.isDeathBackpack()) {
@@ -93,8 +94,8 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
     protected void containerTick() {
         super.containerTick();
         if (enderAccessButton != null) {
-            enderAccessButton.visible = backpackMenu.hasUpgrade(
-                    BackpackUpgradeType.ENDER_ACCESS);
+            enderAccessButton.setVisible(backpackMenu.hasUpgrade(
+                    BackpackUpgradeType.ENDER_ACCESS));
         }
     }
 
@@ -106,12 +107,13 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
     }
 
     public boolean isEnderAccessButtonVisible() {
-        return enderAccessButton != null && enderAccessButton.visible;
+        return enderAccessButton != null && enderAccessButton.isVisible();
     }
 
     @Override
-    public boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        if (!super.hasClickedOutside(mouseX, mouseY, left, top)) {
+    public boolean hasClickedOutside(double mouseX, double mouseY) {
+        int left = leftPos, top = topPos;
+        if (!super.hasClickedOutside(mouseX, mouseY)) {
             return false;
         }
         if (backpackMenu.isDeathBackpack()) return equipButton == null || !equipButton.isMouseOver(mouseX, mouseY);
@@ -136,9 +138,9 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
             int nextRow = Math.max(0, Math.min(maxScrollRows(), firstVisibleRow + direction));
             if (nextRow != firstVisibleRow) {
                 firstVisibleRow = nextRow;
-                hoveredSlot = null;
                 quickCraftSlots.clear();
                 applyScrollLayout();
+                updateSlotWidgets();
             }
             return true;
         }
@@ -179,18 +181,18 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
     @Override public boolean totem$isObserverReadOnly() { return observerReadOnly; }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         int storageHeight = visibleRows * 18 + 17;
         // A fixed six-row viewport keeps expanded backpacks at the normal GUI scale.
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CONTAINER_BACKGROUND,
+        graphics.blit(GuiPipeline.TEXTURED, CONTAINER_BACKGROUND,
                 leftPos, topPos, 0.0F, 0.0F, imageWidth, 17, 256, 256);
         for (int row = 0; row < visibleRows; row++) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, CONTAINER_BACKGROUND,
+            graphics.blit(GuiPipeline.TEXTURED, CONTAINER_BACKGROUND,
                     leftPos, topPos + 17 + row * 18, 0.0F, 17.0F,
                     imageWidth, 18, 256, 256);
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CONTAINER_BACKGROUND,
+        graphics.blit(GuiPipeline.TEXTURED, CONTAINER_BACKGROUND,
                 leftPos, topPos + storageHeight, 0.0F, 126.0F,
                 imageWidth, 96, 256, 256);
         renderScrollbar(graphics);
@@ -202,7 +204,7 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
         int slotStart = left
                 + (BackpackMenu.UPGRADE_PANEL_WIDTH - backpackMenu.upgradeSlotCount() * 18) / 2;
         for (int index = 0; index < backpackMenu.upgradeSlotCount(); index++) {
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE,
+            graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE,
                     slotStart + index * 18, topPos + 17, 18, 18);
         }
 
@@ -213,23 +215,23 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
                     BackpackMenu.CRAFTING_PANEL_WIDTH, CRAFTING_PANEL_HEIGHT);
             for (int row = 0; row < 3; row++) {
                 for (int column = 0; column < 3; column++) {
-                    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE,
+                    graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE,
                             leftPos + BackpackMenu.CRAFTING_GRID_X + column * 18,
                             topPos + BackpackMenu.CRAFTING_GRID_Y + row * 18, 18, 18);
                 }
             }
-            graphics.blit(RenderPipelines.GUI_TEXTURED, CRAFTING_BACKGROUND,
+            graphics.blit(GuiPipeline.TEXTURED, CRAFTING_BACKGROUND,
                     craftingLeft + 62, craftingTop + 34, 89.0F, 34.0F,
                     22, 15, 256, 256);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE,
+            graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE,
                     leftPos + BackpackMenu.CRAFTING_RESULT_X,
                     topPos + BackpackMenu.CRAFTING_RESULT_Y, 18, 18);
         }
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractLabels(graphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        super.extractLabels(graphics);
         if (backpackMenu.isDeathBackpack()) return;
         Component label = Component.translatable("container.totem.backpack.upgrades");
         graphics.text(font, label,

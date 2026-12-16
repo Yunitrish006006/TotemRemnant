@@ -55,10 +55,7 @@ public final class BackpackDyeingVisualGameTest implements FabricClientGameTest 
 
         @Override
         public void extractRenderState(
-                GuiGraphicsExtractor graphics,
-                int mouseX,
-                int mouseY,
-                float partialTick
+                GuiGraphicsExtractor graphics
         ) {
             graphics.fill(0, 0, width, height, BACKGROUND);
             int panelLeft = (width - PANEL_WIDTH) / 2;
@@ -100,7 +97,7 @@ public final class BackpackDyeingVisualGameTest implements FabricClientGameTest 
                     panelTop + PANEL_HEIGHT - 17,
                     SECONDARY_TEXT
             );
-            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            super.extractRenderState(graphics);
         }
 
         private void renderCard(
@@ -163,7 +160,7 @@ public final class BackpackDyeingVisualGameTest implements FabricClientGameTest 
                     tierLabel,
                     colorLabel,
                     dyedColor.rgb(),
-                    0xFF000000 | color.getTextColor()
+                    0xFF000000 | dyedColor.rgb()
             );
         }
     }

@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AbstractRecipeBookScreen.class)
 abstract class SidebarRecipeBookHitboxMixin {
     @Inject(method="hasClickedOutside",at=@At("HEAD"),cancellable=true)
-    private void remnant$includeSidebar(double x,double y,int left,int top,CallbackInfoReturnable<Boolean> ci) {
+    private void remnant$includeSidebar(double x,double y,CallbackInfoReturnable<Boolean> ci) {
         if((Object)this instanceof BackpackSidebarLayout layout && layout.remnant$contains(x,y))ci.setReturnValue(false);
     }
 }
