@@ -1,5 +1,6 @@
 package dev.totem.remnant.inventory;
 
+import dev.totem.remnant.block.PlacedBackpack;
 import dev.totem.remnant.death.DeathBackpackRecoveryService;
 import dev.totem.remnant.item.DeathBackpackItem;
 import dev.totem.remnant.upgrade.BackpackCompaction;
@@ -20,15 +21,25 @@ import java.util.List;
 public final class DeathBackpackInventory implements Container {
     private final Player owner;
     private final InteractionHand hand;
+    private final PlacedBackpack.Session placed;
     private final ItemStack backpack;
     private final NonNullList<ItemStack> items;
     private final List<ItemStack> overflow;
     private ItemContainerContents loadedContents;
 
     public DeathBackpackInventory(Player owner, InteractionHand hand, int size) {
+        this(owner, hand, null, size);
+    }
+
+    public DeathBackpackInventory(Player owner, PlacedBackpack.Session placed, int size) {
+        this(owner, null, placed, size);
+    }
+
+    private DeathBackpackInventory(Player owner, InteractionHand hand, PlacedBackpack.Session placed, int size) {
+        this.placed = placed;
         this.owner = owner;
         this.hand = hand;
-        this.backpack = owner.getItemInHand(hand);
+        this.backpack = placed == null ? owner.getItemInHand(hand) : placed.stack();
         this.items = NonNullList.withSize(size, ItemStack.EMPTY);
         loadedContents = backpack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
         loadedContents.copyInto(items);
@@ -69,7 +80,11 @@ public final class DeathBackpackInventory implements Container {
             backpack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
         }
         loadedContents = backpack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-        owner.getInventory().setChanged();
+        markDirty();
+    }
+    public void markDirty() {
+        if (placed != null) placed.markDirty();
+        else owner.getInventory().setChanged();
     }
     public void refreshAfterExternalCommit() {
         if (!stillValid(owner)) return;
@@ -96,10 +111,12 @@ public final class DeathBackpackInventory implements Container {
             return false;
         }
     }
-    @Override public boolean stillValid(Player player) { return player == owner && owner.getItemInHand(hand) == backpack; }
+    @Override public boolean stillValid(Player player) { return player == owner && (placed == null
+                ? owner.getItemInHand(hand) == backpack : placed.valid(player)); }
     public ItemStack getBackpackStack() { return backpack; }
     @Override public void stopOpen(ContainerUser user) {
-        if (user instanceof ServerPlayer player && stillValid(player) && isEmpty() && backpack.getItem() instanceof DeathBackpackItem) {
+        if (placed != null) placed.close();
+        else if (user instanceof ServerPlayer player && stillValid(player) && isEmpty() && backpack.getItem() instanceof DeathBackpackItem) {
             DeathBackpackRecoveryService.recoverBoundNode(player, backpack);
             player.setItemInHand(hand, ItemStack.EMPTY);
         }

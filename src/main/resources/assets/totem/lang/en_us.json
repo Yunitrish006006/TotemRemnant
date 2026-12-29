@@ -143,5 +143,6 @@
   "container.totem.layout.search": "Search",
   "container.totem.layout.help": "Search by name or ID. Alt + left-click pins a slot. Alt + right-click remembers an item. Repeat to clear.",
   "container.totem.layout.pin": "Pinned · Alt + left-click to release",
-  "container.totem.layout.memory": "%1$s · Alt + right-click to forget"
+  "container.totem.layout.memory": "%1$s · Alt + right-click to forget",
+  "block.totem.remnant.placed_backpack": "Placed Backpack"
 }

@@ -143,5 +143,6 @@
   "container.totem.layout.search": "搜尋",
   "container.totem.layout.help": "搜尋名稱或物品 ID。Alt＋左鍵固定格位，Alt＋右鍵記憶物品。再按一次取消。",
   "container.totem.layout.pin": "固定格・Alt＋左鍵取消",
-  "container.totem.layout.memory": "記憶 %1$s・Alt＋右鍵取消"
+  "container.totem.layout.memory": "記憶 %1$s・Alt＋右鍵取消",
+  "block.totem.remnant.placed_backpack": "放置的背包"
 }

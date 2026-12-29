@@ -133,6 +133,7 @@ public final class RemnantRestartProbe implements ModInitializer {
             require(dev.totem.remnant.inventory.BackpackActions.sort(player, false), "Restart captured backpack sort failed");
             chest(level).setItem(5, capturedDeath);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            PlacedBackpackGameTest.place(player, POS.east(2), PlacedBackpackGameTest.sample());
             verifyActions(level);
         } finally {
             player.containerMenu = player.inventoryMenu;
@@ -142,6 +143,8 @@ public final class RemnantRestartProbe implements ModInitializer {
     }
 
     private static void verifyActions(ServerLevel level) {
+        require(level.getBlockEntity(POS.east(2)) instanceof dev.totem.remnant.block.PlacedBackpack placed
+                && ItemStack.matches(PlacedBackpackGameTest.sample(), placed.stack()), "Placed inventory changed on restart");
         ItemStack ordinary = chest(level).getItem(1);
         require(ordinary.is(RemnantItemRegistration.BACKPACK_BASIC)
                         && ordinary.get(DataComponents.CONTAINER).nonEmptyItemCopyStream()

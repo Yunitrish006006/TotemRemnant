@@ -113,11 +113,36 @@ public final class BackpackIconClientGameTest implements FabricClientGameTest {
             context.waitFor(c -> c.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(BACKPACK_ADVANCED));
             var originalCamera = context.computeOnClient(c -> c.options.getCameraType());
             try {
-                context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+                context.runOnClient(c -> {
+                    c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+                    c.gui.hud.toggle();
+                });
                 context.waitTicks(25);
                 context.takeScreenshot("backpack-worn-model");
+                context.runOnClient(c -> {
+                    c.options.setCameraType(originalCamera);
+                    c.player.setYRot(0);
+                    c.player.setXRot(23);
+                });
+                context.waitTicks(8);
+                world.getServer().runOnServer(server -> {
+                    var player = server.getPlayerList().getPlayers().getFirst();
+                    var chest = net.minecraft.world.entity.EquipmentSlot.CHEST;
+                    var pack = player.getItemBySlot(chest);
+                    player.setItemSlot(chest, ItemStack.EMPTY);
+                    dev.totem.remnant.gametest.PlacedBackpackGameTest.place(player, player.blockPosition().south(3), pack);
+                    player.inventoryMenu.broadcastFullState();
+                });
+                context.waitFor(c -> c.level.getBlockEntity(c.player.blockPosition().south(3))
+                        instanceof dev.totem.remnant.block.PlacedBackpack pack
+                        && pack.stack().has(dev.totem.remnant.registry.RemnantDataComponents.ACCENT));
+                context.waitTicks(15);
+                context.takeScreenshot("backpack-placed-model");
             } finally {
-                context.runOnClient(c -> c.options.setCameraType(originalCamera));
+                context.runOnClient(c -> {
+                    c.gui.hud.toggle();
+                    c.options.setCameraType(originalCamera);
+                });
             }
         }
     }
