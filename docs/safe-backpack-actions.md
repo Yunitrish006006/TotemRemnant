@@ -9,12 +9,17 @@ Owner: TotemRemnant. VanillaTweaks owns the configurable sort key.
 - Sorting a chest/player surface first deposits loose items into ordinary
   backpacks on that same surface which already contain an exact matching item
   and Data Components, then sorts the remainder. Hotbar backpacks may receive
-  player-main-inventory items; loose hotbar/equipment/offhand items are not drained.
+  player-main-inventory items. The equipped pack is also a destination while
+  the player's InventoryMenu is active. Loose hotbar, equipment and offhand
+  items remain in place. Pinned storage slots stay untouched and remembered
+  slots retain their assigned item type.
 - Backpacks stay pinned to their original objects and positions. Destinations are
   deterministic; full bags retain source remainders. New backpack nesting remains forbidden.
 - Death backpacks open the production BackpackScreen and safely sort storage.
-  One-click equip fills only empty HEAD/CHEST/LEGS/FEET slots, preserving all item
-  components; occupied equipment is never overwritten or dropped.
+  One-click equip fills empty armor slots, BODY for a normal pack and SADDLE
+  for elytra. It preserves components and occupied slots. Default container
+  nesting rules normally leave packs outside the death backpack. Owner-only
+  recovery controls ground pickup. An empty death backpack is removed on close.
 - Hidden/inactive/overflow contents survive writes and close. Staged operations
   validate menu/state, ownership, item policies, capacity and backpack identity
   before mutation. Commit failures restore all sources and destinations.
@@ -40,7 +45,7 @@ No hard Remnant/VanillaTweaks dependency is introduced.
   and expected backpack. Generic chest requests are rejected; chest matching
   deposits use the dedicated bound request. Unknown menu classes remain denied.
 
-## Validation evidence (2026-10-15)
+## Historical validation evidence (2026-10-15)
 
 - Remnant: all 71 required server GameTests; unit/build checks; formal clients with
   explicit VanillaTweaks-present and -absent assertions; separate-JVM seed/reload.

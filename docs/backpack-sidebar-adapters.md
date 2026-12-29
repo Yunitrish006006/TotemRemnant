@@ -19,6 +19,21 @@ the direct ChestMenu constructor. Delegating tails must not append a second pane
 Only sidebar source slots use the shared quick-move operation. Native sources stay in vanilla
 quickMoveStack; ChestMenu's separate clamp excludes appended slots from vanilla destinations.
 
+## Player equipment in 0.2.33
+
+InventoryMenu keeps the original 46 slots. BackGear appends the backpack at
+index 46 (BODY) and elytra at 47 (SADDLE) before the sidebar attaches.
+The inventory adapter requires 48 slots and assigns IDs 48 through 303 to
+the panel. Other menu adapters retain their native counts. Clients and servers
+must agree on the layout. Login migration only targets an empty gear slot.
+
+Survival inventory uses the inventory variant of `remnant_sidebar@1`.
+The creative inventory tab uses `remnant_gear@1` with variant
+`creative_inventory`. Its visible wrappers start at player menu index 5,
+so gear appears at list positions 41 and 42. Projection uses the observed
+player and the inventory tab, excluding appended panel slots. The read-only
+screen suppresses local tab changes, item actions and outgoing menu packets.
+
 ## Adding another interface
 
 This is an internal, source-level extension mechanism, not runtime third-party registration.
