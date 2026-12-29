@@ -122,8 +122,10 @@ public final class BackpackBundleClientGameTest implements FabricClientGameTest 
                 && preview.selectedIndex() < preview.firstShownIndex() + preview.shownItems().size(),
                 "Selected item is hidden outside preview page");
         require(preview.shownItems().size() <= BackpackTooltip.PAGE_SIZE, "Unbounded tooltip grid");
-        require(new ClientBackpackTooltip(preview).getHeight(net.minecraft.client.Minecraft.getInstance().font)
-                == ((preview.shownItems().size() + 3) / 4) * 24, "Preview retained a text footer");
+        var font = net.minecraft.client.Minecraft.getInstance().font;
+        var renderer = new ClientBackpackTooltip(preview);
+        require(renderer.getHeight(font) == ((preview.shownItems().size() + 3) / 4) * 24 + 2 * font.lineHeight + 27,
+                "Preview summary or selection controls do not fit");
     }
 
     private static void verifyLaterPage(ClientGameTestContext context,
@@ -131,6 +133,9 @@ public final class BackpackBundleClientGameTest implements FabricClientGameTest 
         world.getServer().runOnServer(server -> {
             var player = server.getPlayerList().getPlayers().getFirst();
             var bag = new ItemStack(RemnantItemRegistration.BACKPACK_STANDARD);
+            dev.totem.remnant.upgrade.BackpackUpgradeData.write(bag, List.of(
+                    new ItemStack(RemnantItemRegistration.UPGRADE_PERFECT_PRESERVATION),
+                    new ItemStack(RemnantItemRegistration.UPGRADE_CAPACITY)), 2);
             var items = new ArrayList<ItemStack>();
             for (int i = 0; i < 18; i++) items.add(i == 0 || i == 5 ? ItemStack.EMPTY
                     : new ItemStack(i == 17 ? Items.NETHER_STAR : Items.DIAMOND, i + 1));
@@ -151,9 +156,14 @@ public final class BackpackBundleClientGameTest implements FabricClientGameTest 
             verifyPreview(stale);
             require(((BackpackTooltip) stale.getItem().getTooltipImage(stale).orElseThrow()).selectedIndex() == 0,
                     "Stale selection should highlight the same first item that withdrawal uses");
-            require(new ItemStack(RemnantItemRegistration.BACKPACK_BASIC).getItem()
-                    .getTooltipImage(new ItemStack(RemnantItemRegistration.BACKPACK_BASIC)).isEmpty(),
-                    "Empty backpack must not show a stale selection");
+            require(preview.capacity() == 27 && preview.items().size() == 16 && preview.currentPage() == 2
+                    && preview.pageCount() == 2 && preview.upgrades().size() == 2 && preview.upgradeSlots() == 2,
+                    "Incorrect capacity, module or page count");
+            var empty = (BackpackTooltip) BackpackTooltip.from(new ItemStack(RemnantItemRegistration.BACKPACK_BASIC))
+                    .orElseThrow();
+            require(empty.selectedIndex() == -1 && empty.shownItems().isEmpty() && empty.capacity() == 9
+                    && empty.upgrades().isEmpty() && empty.upgradeSlots() == 1,
+                    "Empty backpack should show capacity without a stale selection");
         });
         context.takeScreenshot("backpack-bundle-wheel-later-page");
         String language = context.computeOnClient(client -> client.getLanguageManager().getSelected());

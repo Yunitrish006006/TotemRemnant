@@ -123,5 +123,11 @@
   "container.totem.death_backpack.equip": "一鍵穿戴",
   "container.totem.death_backpack.equip.tooltip": "只填入空裝備槽；已穿裝備與其餘物品保持原位。",
   "tooltip.totem.backpack.selected": "選取：%s × %s",
-  "tooltip.totem.backpack.bundle_controls": "左鍵存入・右鍵取出・滾輪選擇"
+  "tooltip.totem.backpack.bundle_controls": "左鍵存入・右鍵取出・滾輪選擇",
+  "tooltip.totem.backpack.capacity": "已用 %1$s / %2$s 格",
+  "tooltip.totem.backpack.modules": "擴充 %1$s / %2$s",
+  "tooltip.totem.backpack.page": "第 %1$s / %2$s 頁",
+  "tooltip.totem.backpack.preview_controls": "滾輪選取・中鍵整理",
+  "tooltip.totem.backpack.fireproof": "獄髓背包已具備防火效果",
+  "tooltip.totem.backpack.overlap": "不能同時安裝%1$s"
 }

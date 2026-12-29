@@ -17,6 +17,7 @@
       "dev.totem.remnant.inventory.ContainerSafetyCommandAuthorizationGameTest",
       "dev.totem.remnant.death.DeathBackpackLifecycleGameTest",
       "dev.totem.remnant.death.BackpackUpgradeGameTest",
+      "dev.totem.remnant.death.PerfectPreservationUpgradeGameTest",
       "dev.totem.remnant.gametest.BackpackDyeingGameTest",
       "dev.totem.remnant.gametest.BackpackMenuNestingInteractionGameTest",
       "dev.totem.remnant.gametest.ContainerNestingDiagnosticsGameTest",

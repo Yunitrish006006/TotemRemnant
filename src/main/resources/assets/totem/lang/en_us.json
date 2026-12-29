@@ -123,5 +123,11 @@
   "container.totem.death_backpack.equip": "Equip",
   "container.totem.death_backpack.equip.tooltip": "Equip armor into empty equipment slots. Existing equipment is kept.",
   "tooltip.totem.backpack.selected": "Selected: %s × %s",
-  "tooltip.totem.backpack.bundle_controls": "Left-click: store · Right-click: take · Scroll: select"
+  "tooltip.totem.backpack.bundle_controls": "Left-click: store · Right-click: take · Scroll: select",
+  "tooltip.totem.backpack.capacity": "Slots %1$s / %2$s",
+  "tooltip.totem.backpack.modules": "Upgrades %1$s / %2$s",
+  "tooltip.totem.backpack.page": "Page %1$s / %2$s",
+  "tooltip.totem.backpack.preview_controls": "Scroll to select · Middle-click to sort",
+  "tooltip.totem.backpack.fireproof": "Netherite already resists fire",
+  "tooltip.totem.backpack.overlap": "Cannot be combined with %1$s"
 }

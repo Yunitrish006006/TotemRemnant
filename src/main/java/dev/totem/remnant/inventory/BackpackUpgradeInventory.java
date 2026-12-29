@@ -1,5 +1,8 @@
 package dev.totem.remnant.inventory;
 
+import dev.totem.remnant.item.TieredBackpackItem;
+import dev.totem.remnant.item.TieredBackpackItem.BackpackTier;
+import dev.totem.remnant.upgrade.BackpackUpgradeType;
 import dev.totem.remnant.upgrade.BackpackUpgradeData;
 import dev.totem.remnant.upgrade.BackpackUpgradeItem;
 import net.minecraft.core.NonNullList;
@@ -67,11 +70,14 @@ public final class BackpackUpgradeInventory implements Container {
     }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
         if (!(stack.getItem() instanceof BackpackUpgradeItem incoming)) return false;
-        // Capacity modules intentionally stack across separate upgrade slots: each adds one row.
-        if (incoming.type() == dev.totem.remnant.upgrade.BackpackUpgradeType.CAPACITY) return true;
+        if (slot < 0 || slot >= modules.size()) return false;
+        if (incoming.type() == BackpackUpgradeType.FIRE_PROTECTION
+                && (persistent ? backpack.getItem() instanceof TieredBackpackItem tiered
+                        && tiered.tier() == BackpackTier.NETHERITE
+                        : modules.size() == BackpackTier.NETHERITE.upgradeSlots())) return false;
         for (int index = 0; index < modules.size(); index++) {
             if (index != slot && modules.get(index).getItem() instanceof BackpackUpgradeItem existing
-                    && existing.type() == incoming.type()) return false;
+                    && existing.type().overlaps(incoming.type())) return false;
         }
         return true;
     }

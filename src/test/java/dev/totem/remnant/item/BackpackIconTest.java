@@ -31,9 +31,22 @@ class BackpackIconTest {
         }
     }
 
+    @Test
+    void upgradeItemsHaveDistinctTexturesBeforeInstallation() throws IOException {
+        var sprites = new HashSet<String>();
+        for (var upgrade : BackpackUpgradeType.values()) {
+            String name = "upgrade_" + upgrade.name().toLowerCase(Locale.ROOT);
+            assertTrue(sprites.add(sprite(name, "layer0", name, "item/remnant/")), name);
+        }
+    }
+
     private static String sprite(String model, String layer, String name) throws IOException {
+        return sprite(model, layer, name, "item/remnant/backpack/");
+    }
+
+    private static String sprite(String model, String layer, String name, String folder) throws IOException {
         String path = ASSETS + "models/item/remnant/" + model + ".json";
-        String texture = "item/remnant/backpack/" + name;
+        String texture = folder + name;
         try (var input = BackpackIconTest.class.getResourceAsStream(path)) {
             assertNotNull(input, path);
             var json = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();

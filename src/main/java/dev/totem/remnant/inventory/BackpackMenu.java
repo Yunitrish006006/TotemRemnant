@@ -452,7 +452,7 @@ public final class BackpackMenu extends ChestMenu {
         }
 
         @Override public boolean mayPlace(ItemStack stack) {
-            return stack.getItem() instanceof BackpackUpgradeItem && container.canPlaceItem(index, stack);
+            return stack.getItem() instanceof BackpackUpgradeItem && container.canPlaceItem(getContainerSlot(), stack);
         }
 
         @Override public boolean mayPickup(Player player) {

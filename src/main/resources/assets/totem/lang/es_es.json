@@ -123,5 +123,11 @@
   "container.totem.death_backpack.equip": "Equipar",
   "container.totem.death_backpack.equip.tooltip": "Equipa armadura en las ranuras vacías. Conserva el equipo actual.",
   "tooltip.totem.backpack.selected": "Seleccionado: %s × %s",
-  "tooltip.totem.backpack.bundle_controls": "Clic izquierdo: guardar · Clic derecho: sacar · Rueda: seleccionar"
+  "tooltip.totem.backpack.bundle_controls": "Clic izquierdo: guardar · Clic derecho: sacar · Rueda: seleccionar",
+  "tooltip.totem.backpack.capacity": "Espacios %1$s / %2$s",
+  "tooltip.totem.backpack.modules": "Mejoras %1$s / %2$s",
+  "tooltip.totem.backpack.page": "Página %1$s / %2$s",
+  "tooltip.totem.backpack.preview_controls": "Rueda para elegir · Clic central para ordenar",
+  "tooltip.totem.backpack.fireproof": "La netherita ya resiste el fuego",
+  "tooltip.totem.backpack.overlap": "No se puede combinar con %1$s"
 }
