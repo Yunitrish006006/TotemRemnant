@@ -34,6 +34,7 @@ public final class TotemRemnant implements ModInitializer {
         RemnantGameRules.register();
         dev.totem.remnant.registry.RemnantDataComponents.register();
         RemnantItemRegistration.register();
+        dev.totem.remnant.block.BackpackBlock.register();
         dev.totem.remnant.item.BackpackAccentRecipe.register();
         BackpackMenuRegistration.register();
         BackpackPanelPayloadRegistration.register();

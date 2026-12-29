@@ -143,5 +143,6 @@
   "container.totem.layout.search": "検索",
   "container.totem.layout.help": "名前か ID で検索。Alt＋左クリックで固定、Alt＋右クリックで記憶。再度押すと解除。",
   "container.totem.layout.pin": "固定・Alt＋左クリックで解除",
-  "container.totem.layout.memory": "%1$s・Alt＋右クリックで解除"
+  "container.totem.layout.memory": "%1$s・Alt＋右クリックで解除",
+  "block.totem.remnant.placed_backpack": "設置したバックパック"
 }

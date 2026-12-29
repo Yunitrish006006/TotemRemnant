@@ -143,5 +143,6 @@
   "container.totem.layout.search": "Buscar",
   "container.totem.layout.help": "Busca por nombre o ID. Alt + clic fija una casilla. Alt + clic derecho recuerda un objeto. Repite para quitar.",
   "container.totem.layout.pin": "Fija · Alt + clic para soltar",
-  "container.totem.layout.memory": "%1$s · Alt + clic derecho para olvidar"
+  "container.totem.layout.memory": "%1$s · Alt + clic derecho para olvidar",
+  "block.totem.remnant.placed_backpack": "Mochila colocada"
 }

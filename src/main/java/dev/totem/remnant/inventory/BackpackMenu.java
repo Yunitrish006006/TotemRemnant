@@ -195,7 +195,7 @@ public final class BackpackMenu extends ChestMenu {
             if (buttonId >= BackpackLayout.PIN) {
                 if (!layout.change(this, buttonId)) return false;
             } else if (!automation.change(this, buttonId)) return false;
-            owner.getInventory().setChanged();
+            storage().markDirty();
             broadcastChanges();
             return true;
         }
@@ -325,6 +325,7 @@ public final class BackpackMenu extends ChestMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int slotIndex) {
+        if (!stillValid(player)) return ItemStack.EMPTY;
         if (slotIndex < 0 || slotIndex >= slots.size()) return ItemStack.EMPTY;
         Slot source = slots.get(slotIndex);
         if (!source.hasItem()) return ItemStack.EMPTY;
@@ -384,6 +385,7 @@ public final class BackpackMenu extends ChestMenu {
 
     @Override
     public void clicked(int slotIndex, int buttonNum, ContainerInput input, Player player) {
+        if (!stillValid(player)) return;
         if (!isCraftingEnabled() && (slotIndex == craftingResultSlotIndex
                 || slotIndex >= craftingInputSlotStart && slotIndex < craftingInputSlotEnd)) {
             return;

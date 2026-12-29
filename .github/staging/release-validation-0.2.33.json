@@ -3,10 +3,10 @@
   "java": 25,
   "minecraft": "26.4",
   "artifact": "totem-remnant-0.2.33.jar",
-  "sha512": "1c62ba6f027ad8c07b979771ec0bd13ac359b62e8d408edd27ba20337d61eb61cc66609cdddca7c268c9b96755b625cdbef6c236c65be7ba138679f74d2c6766",
+  "sha512": "dd2de257d3317f8279377d43ccea4cb38936d3edd836519a333bd4f0b6a3d9d18a571e10c50f3a22d022ed74ea0dce5cc706c945bfeb2973ec04d00a03ea585c",
   "core_version": "0.7.25",
   "core_source_commit": "b752da8effa78be92c6ce1d1cefef0931ad3f4d3",
   "core_artifact_sha512": "698af3bb2e0d8f8638865cda2d70cfdd8efb858920aeab36ddda9605a5852da020259d721341844ea193eaa4ddbf8db884c4f4221234135acbc0977bbd8815c2",
-  "validation_scope": "Local Java 25 unit, assembly, production item model and dye client GameTests with inventory, hand, chest and four-tier screenshots. Dedicated server, recipe, chest inventory and restart checks required in exact-head CI.",
-  "independent_review": "Independent read-only recipe, data, rendering and incremental wearable reviews found no blockers. Added direct chest slot tests. No public release."
+  "validation_scope": "Local unit, build, production client with real placement, wearable and hand screenshots. Focused server placement GameTests passed, including creative, contention and stale handles. Full server and actual restart probes required in exact-head CI.",
+  "independent_review": "Independent read-only placement and inventory review identified creative count restoration and stale menu reuse. Replaced held stack directly and scoped access to one opening. Both now covered by passing GameTests."
 }

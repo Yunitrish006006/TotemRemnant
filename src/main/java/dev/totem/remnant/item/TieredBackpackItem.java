@@ -23,6 +23,9 @@ public final class TieredBackpackItem extends AbstractBackpackItem {
     private final BackpackTier tier;
     public TieredBackpackItem(Properties properties, BackpackTier tier) { super(properties); this.tier = tier; }
     public BackpackTier tier() { return tier; }
+    @Override public InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context) {
+        return dev.totem.remnant.block.BackpackBlock.place(context);
+    }
 
     @Override public java.util.Optional<net.minecraft.world.inventory.tooltip.TooltipComponent> getTooltipImage(ItemStack bag) {
         return BackpackTooltip.from(bag);

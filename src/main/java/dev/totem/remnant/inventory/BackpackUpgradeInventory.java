@@ -1,5 +1,6 @@
 package dev.totem.remnant.inventory;
 
+import dev.totem.remnant.block.PlacedBackpack;
 import dev.totem.remnant.item.TieredBackpackItem;
 import dev.totem.remnant.item.TieredBackpackItem.BackpackTier;
 import dev.totem.remnant.upgrade.BackpackUpgradeType;
@@ -18,14 +19,24 @@ import java.util.List;
 public final class BackpackUpgradeInventory implements Container {
     private final Player owner;
     private final InteractionHand hand;
+    private final PlacedBackpack.Session placed;
     private final ItemStack backpack;
     private final NonNullList<ItemStack> modules;
     private final boolean persistent;
 
     public BackpackUpgradeInventory(Player owner, InteractionHand hand, int size) {
+        this(owner, hand, null, size);
+    }
+
+    public BackpackUpgradeInventory(Player owner, PlacedBackpack.Session placed, int size) {
+        this(owner, null, placed, size);
+    }
+
+    private BackpackUpgradeInventory(Player owner, InteractionHand hand, PlacedBackpack.Session placed, int size) {
+        this.placed = placed;
         this.owner = owner;
         this.hand = hand;
-        this.backpack = owner.getItemInHand(hand);
+        this.backpack = placed == null ? owner.getItemInHand(hand) : placed.stack();
         this.modules = NonNullList.withSize(size, ItemStack.EMPTY);
         List<ItemStack> stored = BackpackUpgradeData.read(backpack, size);
         for (int index = 0; index < size; index++) {
@@ -37,6 +48,7 @@ public final class BackpackUpgradeInventory implements Container {
     private BackpackUpgradeInventory(int size) {
         this.owner = null;
         this.hand = null;
+        this.placed = null;
         this.backpack = ItemStack.EMPTY;
         this.modules = NonNullList.withSize(size, ItemStack.EMPTY);
         this.persistent = false;
@@ -87,8 +99,10 @@ public final class BackpackUpgradeInventory implements Container {
         List<ItemStack> snapshot = new ArrayList<>(modules.size());
         modules.forEach(stack -> snapshot.add(stack.copy()));
         BackpackUpgradeData.write(backpack, snapshot, modules.size());
+        if (placed != null) placed.markDirty();
     }
     @Override public boolean stillValid(Player player) {
-        return !persistent || player == owner && owner.getItemInHand(hand) == backpack;
+        return !persistent || player == owner && (placed == null
+                ? owner.getItemInHand(hand) == backpack : placed.valid(player));
     }
 }

@@ -19,6 +19,7 @@
       "dev.totem.remnant.death.BackpackUpgradeGameTest",
       "dev.totem.remnant.death.PerfectPreservationUpgradeGameTest",
       "dev.totem.remnant.gametest.BackpackDyeingGameTest",
+      "dev.totem.remnant.gametest.PlacedBackpackGameTest",
       "dev.totem.remnant.gametest.BackpackMenuNestingInteractionGameTest",
       "dev.totem.remnant.gametest.ContainerNestingDiagnosticsGameTest",
       "dev.totem.remnant.gametest.PortableContainerDropperGameTest",
