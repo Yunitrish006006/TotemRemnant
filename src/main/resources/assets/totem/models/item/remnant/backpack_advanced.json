@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "totem:item/remnant/backpack/backpack"
+    "layer0": "totem:item/remnant/backpack/body",
+    "layer1": "totem:item/remnant/backpack/advanced"
   }
 }

@@ -34,6 +34,7 @@
       "dev.totem.remnant.client.RemnantCreativeTabVisualGameTest",
       "dev.totem.remnant.client.TotemManualVisualGameTest",
       "dev.totem.remnant.client.BackpackDyeingVisualGameTest",
+      "dev.totem.remnant.client.BackpackIconClientGameTest",
       "dev.totem.remnant.client.BackpackInventoryPanelVisualGameTest",
       "dev.totem.remnant.client.BackpackUpgradeRecipeVisualGameTest",
       "dev.totem.remnant.client.BackpackActionsClientGameTest",

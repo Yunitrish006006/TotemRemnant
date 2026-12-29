@@ -1,0 +1,91 @@
+package dev.totem.remnant.client;
+
+import dev.totem.remnant.item.TieredBackpackItem;
+import dev.totem.remnant.upgrade.BackpackUpgradeData;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DyedItemColor;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+
+import static dev.totem.remnant.registry.RemnantItemRegistration.*;
+
+@SuppressWarnings("UnstableApiUsage")
+public final class BackpackIconClientGameTest implements FabricClientGameTest {
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        try (var world = context.worldBuilder().create()) {
+            world.getConnection().waitForChunksRender();
+            world.getServer().runOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                var inventory = player.getInventory();
+                int slot = 9;
+                for (Item tier : List.of(BACKPACK_BASIC, BACKPACK_STANDARD, BACKPACK_ADVANCED, BACKPACK_NETHERITE)) {
+                    inventory.setItem(slot, new ItemStack(tier));
+                    ItemStack dyed = new ItemStack(tier);
+                    dyed.set(DataComponents.DYED_COLOR, new DyedItemColor(0x4444dd));
+                    inventory.setItem(slot++ + 5, dyed);
+                }
+                inventory.setItem(13, new ItemStack(DEATH_BACKPACK));
+                slot = 18;
+                for (Item module : List.of(UPGRADE_CRAFTING, UPGRADE_COMPACTION, UPGRADE_MATCHING_PICKUP,
+                        UPGRADE_CAPACITY, UPGRADE_SOULBOUND_CHARGE, UPGRADE_ENDER_ACCESS, UPGRADE_BLAST_PROTECTION,
+                        UPGRADE_FIRE_PROTECTION, UPGRADE_DESPAWN_PROTECTION, UPGRADE_VOID_PROTECTION,
+                        UPGRADE_PERFECT_PRESERVATION)) {
+                    inventory.setItem(slot++, bag(BACKPACK_BASIC, module));
+                }
+                inventory.setItem(30, bag(BACKPACK_STANDARD, UPGRADE_CRAFTING, UPGRADE_CAPACITY));
+                inventory.setItem(31, bag(BACKPACK_ADVANCED, UPGRADE_CRAFTING, UPGRADE_CAPACITY, UPGRADE_ENDER_ACCESS));
+                inventory.setItem(32, bag(BACKPACK_NETHERITE, UPGRADE_CRAFTING, UPGRADE_CAPACITY,
+                        UPGRADE_ENDER_ACCESS, UPGRADE_SOULBOUND_CHARGE));
+                inventory.setItem(33, bag(BACKPACK_NETHERITE, UPGRADE_CAPACITY, UPGRADE_CAPACITY,
+                        UPGRADE_CAPACITY, UPGRADE_CAPACITY));
+                player.inventoryMenu.broadcastFullState();
+            });
+            context.waitFor(client -> client.player.getInventory().getItem(33).is(BACKPACK_NETHERITE));
+            context.runOnClient(client -> {
+                var identities = new HashSet<>();
+                for (int slot = 9; slot <= 33; slot++) {
+                    if (slot == 29) continue;
+                    if (!identities.add(identity(client, client.player.getInventory().getItem(slot)))) {
+                        throw new AssertionError("Duplicate backpack model at inventory slot " + slot);
+                    }
+                }
+                var bag = bag(BACKPACK_STANDARD, UPGRADE_CAPACITY, UPGRADE_CAPACITY);
+                Object two = identity(client, bag);
+                BackpackUpgradeData.consume(bag, dev.totem.remnant.upgrade.BackpackUpgradeType.CAPACITY);
+                Object one = identity(client, bag);
+                if (two.equals(one) || !one.equals(identity(client, bag(BACKPACK_STANDARD, UPGRADE_CAPACITY)))) {
+                    throw new AssertionError("Removing a module must collapse the remaining badge to the center");
+                }
+                client.setScreenAndShow(new InventoryScreen(client.player));
+            });
+            context.waitForScreen(InventoryScreen.class);
+            context.waitTicks(10);
+            context.takeScreenshot("backpack-icons");
+            context.setScreen(() -> null);
+        }
+    }
+
+    private static Object identity(Minecraft client, ItemStack stack) {
+        var state = new TrackingItemStackRenderState();
+        client.getItemModelResolver().updateForLiving(state, stack, ItemDisplayContext.GUI, client.player);
+        return state.getModelIdentity();
+    }
+
+    private static ItemStack bag(Item item, Item... modules) {
+        ItemStack stack = new ItemStack(item);
+        BackpackUpgradeData.write(stack, Arrays.stream(modules).map(ItemStack::new).toList(),
+                ((TieredBackpackItem) item).tier().upgradeSlots());
+        return stack;
+    }
+}
