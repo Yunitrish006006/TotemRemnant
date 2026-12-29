@@ -89,6 +89,8 @@ public final class RemnantManual {
         });
         pageKeys.add("book.totem.remnant.packing.page.1");
         pageKeys.add("book.totem.remnant.packing.page.2");
+        pageKeys.add("book.totem.remnant.packing.page.3");
+        pageKeys.add("book.totem.remnant.packing.page.4");
         pageKeys.add("book.totem.remnant.death_backpack.page.1");
         pageKeys.add("book.totem.remnant.death_backpack.page.2");
         pageKeys.add("book.totem.remnant.death_backpack.page.3");
