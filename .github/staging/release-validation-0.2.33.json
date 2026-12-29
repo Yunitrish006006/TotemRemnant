@@ -3,10 +3,10 @@
   "java": 25,
   "minecraft": "26.4",
   "artifact": "totem-remnant-0.2.33.jar",
-  "sha512": "7bcf39c2eec9f19b3d2064346a108eb7fa567c0774daaa2bef610bfaf84878d1961a44ad8e0b047780922fcb2d355c7bf52771b78737ef4e952ec5e62fae6104",
+  "sha512": "b631a09de827419eee8de4dc3071c896c808c1f9ce73cc1ce593b1c85bd5d8c1abcff9f293d968c1e01a5ccefa3401d4c4780f722e44eaf81655e279821f5824",
   "core_version": "0.7.25",
   "core_source_commit": "b752da8effa78be92c6ce1d1cefef0931ad3f4d3",
   "core_artifact_sha512": "698af3bb2e0d8f8638865cda2d70cfdd8efb858920aeab36ddda9605a5852da020259d721341844ea193eaa4ddbf8db884c4f4221234135acbc0977bbd8815c2",
-  "validation_scope": "Java 25, Minecraft 26.4. Unit tests and assembly passed. Production client inventory and dye showcases covered all tiers, every module, mixed socket ordering and grouped capacity counts. All new 16px textures passed strict palette and transparency verification. Exact-commit CI covers server, restart and artifact binding.",
-  "independent_review": "Independent review found no blocker in the tier-specific models, sprites or grouped badge layout. Added and ran a production rendering regression for interleaved capacity modules after review."
+  "validation_scope": "Minecraft 26.4 on Java 25. Unit checks, 98 required server GameTests, production client layout/search controls and read-only projection passed. Isolated focused 26.4 three-JVM Observer tests verified layout updates, remote cursor, both variants and close. CI must verify restart persistence and exact SHA.",
+  "independent_review": "Independent review found no blocker. Clarified matching from pinned samples and added direct full-bag, panel, hovered sort and matching sort regression tests."
 }

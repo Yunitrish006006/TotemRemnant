@@ -46,6 +46,8 @@ public final class BackpackMenu extends ChestMenu {
     private static final long REJECTION_MESSAGE_COOLDOWN_TICKS = 20L;
 
     private final ItemStack trackedBackpackStack;
+    private final BackpackLayout layout;
+    public BackpackLayout layout() { return layout; }
     private final AutomationControls automation;
     public AutomationControls automation() { return automation; }
     private final BackpackUpgradeInventory upgrades;
@@ -74,7 +76,11 @@ public final class BackpackMenu extends ChestMenu {
         super(menuType, containerId, playerInventory, backpackInventory, rows);
         this.trackedBackpackStack = trackedBackpackStack;
         this.automation = new AutomationControls(trackedBackpackStack);
-        if (upgrades.getContainerSize() > 0) addDataSlots(automation);
+        this.layout = BackpackLayout.read(trackedBackpackStack);
+        if (upgrades.getContainerSize() > 0) {
+            addDataSlots(automation);
+            addDataSlots(layout);
+        }
         this.upgrades = upgrades;
         this.owner = playerInventory.player;
         this.craftingSlots = new TransientCraftingContainer(this, 3, 3);
@@ -83,6 +89,12 @@ public final class BackpackMenu extends ChestMenu {
                 ? tiered.tier().slots()
                 : backpackSlotCount;
         this.playerSlotStart = backpackSlotCount;
+        if (upgrades.getContainerSize() > 0) {
+            for (int i = 0; i < backpackSlotCount; i++) {
+                Slot original = slots.get(i);
+                replaceLayoutSlot(i, original, original.x, original.y, true);
+            }
+        }
         this.upgradeSlotStart = playerSlotStart + 36;
         int upgradeSlotStartX = UPGRADE_PANEL_X
                 + (UPGRADE_PANEL_WIDTH - upgrades.getContainerSize() * 18) / 2;
@@ -179,7 +191,10 @@ public final class BackpackMenu extends ChestMenu {
             if (deathBackpack || !(player instanceof ServerPlayer) || player != owner
                     || player.containerMenu != this || player.isSpectator() || !player.isAlive()
                     || trackedBackpackStack.isEmpty() || !upgrades.stillValid(player)
-                    || !stillValid(player) || !automation.change(this, buttonId)) return false;
+                    || !stillValid(player)) return false;
+            if (buttonId >= BackpackLayout.PIN) {
+                if (!layout.change(this, buttonId)) return false;
+            } else if (!automation.change(this, buttonId)) return false;
             owner.getInventory().setChanged();
             broadcastChanges();
             return true;
@@ -245,7 +260,7 @@ public final class BackpackMenu extends ChestMenu {
             boolean visible = storageRow >= firstRow && storageRow < firstRow + visibleRows;
             int x = 8 + menuIndex % 9 * 18;
             int y = 18 + (storageRow - firstRow) * 18;
-            replaceClientSlot(menuIndex, original, x, y, visible);
+            replaceLayoutSlot(menuIndex, original, x, y, visible);
         }
         for (int menuIndex = playerSlotStart; menuIndex < upgradeSlotStart; menuIndex++) {
             Slot original = slots.get(menuIndex);
@@ -259,11 +274,11 @@ public final class BackpackMenu extends ChestMenu {
                 x = 8 + (playerIndex - 27) * 18;
                 y = visibleRows * 18 + 89;
             }
-            replaceClientSlot(menuIndex, original, x, y, true);
+            replaceLayoutSlot(menuIndex, original, x, y, true);
         }
     }
 
-    private void replaceClientSlot(int menuIndex, Slot original, int x, int y, boolean active) {
+    private void replaceLayoutSlot(int menuIndex, Slot original, int x, int y, boolean active) {
         ClientLayoutSlot replacement = new ClientLayoutSlot(
                 original.container, original.getContainerSlot(), x, y, active, original.getSection());
         replacement.index = menuIndex;
@@ -337,12 +352,28 @@ public final class BackpackMenu extends ChestMenu {
             notifyRestrictedInsertion(player);
             return ItemStack.EMPTY;
         } else {
-            moved = moveItemStackTo(sourceStack, 0, activeBackpackSlotCount(), false);
+            moved = moveIntoStorage(sourceStack);
         }
         if (!moved) return ItemStack.EMPTY;
         if (sourceStack.isEmpty()) source.set(ItemStack.EMPTY); else source.setChanged();
         source.onTake(player, sourceStack);
         return original;
+    }
+
+    private boolean moveIntoStorage(ItemStack stack) {
+        int capacity = activeBackpackSlotCount();
+        if (isDeathBackpack() || !layout.configured(capacity)) return moveItemStackTo(stack, 0, capacity, false);
+        var proposal = new java.util.ArrayList<ItemStack>(backpackSlotCount);
+        for (int i = 0; i < backpackSlotCount; i++) proposal.add(getSlot(i).getItem().copy());
+        ItemStack remaining = stack.copy();
+        if (!layout.insert(proposal, capacity, remaining)) return false;
+        if (storage() != null) {
+            if (!storage().replaceContents(proposal)) return false;
+        } else {
+            for (int i = 0; i < capacity; i++) getSlot(i).set(proposal.get(i));
+        }
+        stack.setCount(remaining.getCount());
+        return true;
     }
 
     @Override
@@ -474,12 +505,16 @@ public final class BackpackMenu extends ChestMenu {
         @Override public int getMaxStackSize() { return 1; }
     }
 
-    private static final class ClientLayoutSlot extends Slot {
+    private final class ClientLayoutSlot extends Slot {
         private final boolean active;
 
         private ClientLayoutSlot(Container container, int index, int x, int y, boolean active, Slot.Section section) {
             super(container, index, x, y, section);
             this.active = active;
+        }
+
+        @Override public boolean mayPlace(ItemStack stack) {
+            return (index >= backpackSlotCount || layout.accepts(getContainerSlot(), stack)) && super.mayPlace(stack);
         }
 
         @Override

@@ -1,5 +1,6 @@
 package dev.totem.remnant.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.totem.core.api.v1.client.observer.ObserverRemoteCursor;
 import dev.totem.core.api.v1.client.observer.ObserverScreenContext;
 import dev.totem.core.api.v1.client.observer.ObserverScreenProviders;
@@ -69,13 +70,37 @@ public final class BackpackAutomationClientGameTest implements FabricClientGameT
             click(context, 16, 26);
             context.waitFor(c -> c.player.containerMenu.getCarried().isEmpty());
             context.takeScreenshot("backpack-pickup-allow-list");
+            context.runOnClient(c -> {
+                var screen = (BackpackScreen)c.gui.screen();
+                int x = (screen.width - 176) / 2 - 51 + 16;
+                int y = (screen.height - 168) / 2 + 26;
+                screen.mouseClicked(new MouseButtonEvent(x, y, new MouseButtonInfo(
+                        InputConstants.MOUSE_BUTTON_RIGHT, InputConstants.MOD_ALT)), false);
+                screen.mouseClicked(new MouseButtonEvent(x + 36, y, new MouseButtonInfo(
+                        InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOD_ALT)), false);
+            });
+            context.waitFor(c -> ((BackpackMenu)c.player.containerMenu).layout().locked(2)
+                    && ((BackpackMenu)c.player.containerMenu).layout().rule(0) > 0);
             click(context, 203, 133);
             context.waitFor(c -> ((BackpackScreen)c.gui.screen()).selectedChannel() == Channel.COMPACTION);
             click(context, 255, 133);
             context.waitFor(c -> !((BackpackMenu)c.player.containerMenu).automation().filter(Channel.COMPACTION).enabled());
             context.waitTicks(3);
             context.takeScreenshot("backpack-compaction-paused");
+            click(context, 118, 78);
+            context.runOnClient(c -> {
+                ClientPacketProbe.reset();
+                for (int ch : "raw_iron".codePoints().toArray())
+                    require(c.gui.screen().charTyped(new CharacterEvent(ch)), "Search did not capture text");
+                require(ClientPacketProbe.sends() == 0, "Search sent a packet");
+            });
+            context.waitTicks(3);
+            context.takeScreenshot("backpack-search-and-layout");
             var next = context.computeOnClient(c -> provider.capture(c.gui.screen(), 2).orElseThrow());
+            int[] mask = next.data();
+            require(mask[mask.length - 4] == 1 && mask[mask.length - 3] == 1
+                    && next.metadata().isEmpty() && next.ownerPayload().length == 0
+                    && !next.title().getString().contains("raw_iron"), "Search mask or privacy failure");
             context.runOnClient(c -> c.player.closeContainer());
             context.waitForScreen(null);
             var stops = new AtomicInteger();
@@ -96,7 +121,8 @@ public final class BackpackAutomationClientGameTest implements FabricClientGameT
                             invalid.equals("death") ? "death" : "", invalid.equals("version") ? 2 : 1, 3,
                             initial.title(), initial.slots(), initial.data(), initial.metadata(), initial.ownerPayload()));
                 }
-                require(screen.selectedChannel() == Channel.COMPACTION && !menu.automation().filter(Channel.COMPACTION).enabled()
+                require(menu.layout().locked(2) && menu.layout().rule(0) > 0
+                        && screen.selectedChannel() == Channel.COMPACTION && !menu.automation().filter(Channel.COMPACTION).enabled()
                         && menu.automation().filter(Channel.PICKUP).mode() == Mode.ALLOW, "Stale or foreign update applied");
                 handle.applyCursor(new ObserverRemoteCursor(3, 80, 60, 320, 240, new ItemStack(Items.DIAMOND, 3)));
                 handle.applyCursor(new ObserverRemoteCursor(2, 0, 0, 320, 240, ItemStack.EMPTY));
@@ -117,7 +143,8 @@ public final class BackpackAutomationClientGameTest implements FabricClientGameT
             context.takeScreenshot("backpack-automation-observer");
             context.runOnClient(c -> {
                 ClientPacketProbe.reset();
-                handle.screen().keyPressed(new KeyEvent(256, 0, 0, false));
+                handle.screen().keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0, false));
+                require(stops.get() == 1, "Escape did not stop observation");
                 handle.screen().onClose();
                 c.setScreenAndShow(null);
                 require(stops.get() == 1 && ClientPacketProbe.sends() == 0, "Observer did not stop exactly once");

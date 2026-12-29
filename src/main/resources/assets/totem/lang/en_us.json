@@ -139,5 +139,9 @@
   "container.totem.automation.all": "All metals",
   "container.totem.automation.allow": "Allow list",
   "container.totem.automation.deny": "Deny list",
-  "container.totem.automation.help": "Click with an item to set its type. Right-click to clear. No items are consumed."
+  "container.totem.automation.help": "Click with an item to set its type. Right-click to clear. No items are consumed.",
+  "container.totem.layout.search": "Search",
+  "container.totem.layout.help": "Search by name or ID. Alt + left-click pins a slot. Alt + right-click remembers an item. Repeat to clear.",
+  "container.totem.layout.pin": "Pinned · Alt + left-click to release",
+  "container.totem.layout.memory": "%1$s · Alt + right-click to forget"
 }

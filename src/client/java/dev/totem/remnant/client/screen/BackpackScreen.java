@@ -2,6 +2,11 @@ package dev.totem.remnant.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.totem.remnant.inventory.BackpackMenu;
+import dev.totem.remnant.inventory.BackpackLayout;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.world.item.Item;
+import net.minecraft.core.registries.BuiltInRegistries;
+import java.util.Locale;
 import dev.totem.remnant.inventory.AutomationControls;
 import dev.totem.remnant.upgrade.AutomationFilter;
 import dev.totem.remnant.upgrade.AutomationFilter.Channel;
@@ -47,6 +52,9 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
     private int firstVisibleRow;
     private Button enderAccessButton;
     private Button equipButton;
+    private EditBox search;
+    private String query = "";
+    private int[] remoteMatches = new int[4];
     private Button channelButton, powerButton, modeButton;
     private Channel selectedChannel = Channel.PICKUP;
     private static final int FILTER_HEIGHT = 66;
@@ -116,6 +124,16 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
         enderAccessButton.active = !observerReadOnly;
         addRenderableWidget(enderAccessButton);
         if (!backpackMenu.isDeathBackpack()) {
+            search = new EditBox(font, leftPos + 89, topPos + inventoryLabelY, 77, 10,
+                    Component.translatable("container.totem.layout.search"));
+            search.setBordered(false);
+            search.setMaxLength(48);
+            search.setHint(Component.translatable("container.totem.layout.search"));
+            search.setTooltip(Tooltip.create(Component.translatable("container.totem.layout.help")));
+            search.active = !observerReadOnly;
+            search.setValue(observerReadOnly ? (remoteMatches[0] == 0 ? "" : "…") : query);
+            search.setResponder(value -> query = value);
+            addRenderableWidget(search);
             int x = leftPos + BackpackMenu.UPGRADE_PANEL_X + 6;
             channelButton = addRenderableWidget(Button.builder(Component.empty(), button -> {
                 if (observerReadOnly) return;
@@ -146,6 +164,61 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
         if (enderAccessButton != null) {
             enderAccessButton.setVisible(backpackMenu.hasUpgrade(
                     BackpackUpgradeType.ENDER_ACCESS));
+        }
+    }
+
+    // The typed text stays on this client. Observers receive only the resulting display mask.
+    int[] searchMatches() {
+        if (observerReadOnly) return remoteMatches;
+        int[] mask = new int[4];
+        String term = query.strip().toLowerCase(Locale.ROOT);
+        if (term.isEmpty()) return mask;
+        mask[0] = 1;
+        for (int i = 0; i < Math.min(menu.backpackSlotCount(), BackpackLayout.LIMIT); i++) {
+            var stack = menu.getSlot(i).getItem();
+            if (!stack.isEmpty() && (stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(term)
+                    || BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().contains(term)))
+                mask[1 + i / 32] |= 1 << (i % 32);
+        }
+        return mask;
+    }
+
+    void applyMatches(int[] matches) {
+        if (!observerReadOnly) return;
+        remoteMatches = matches.clone();
+        if (search != null) search.setValue(matches[0] == 0 ? "" : "…");
+    }
+
+    @Override protected void extractSlots(GuiGraphicsExtractor graphics) {
+        super.extractSlots(graphics);
+        if (menu.isDeathBackpack()) return;
+        var matches = searchMatches();
+        for (int i = firstVisibleRow * 9; i < Math.min(BackpackLayout.LIMIT, (firstVisibleRow + visibleRows) * 9); i++) {
+            var slot = menu.getSlot(i);
+            int x = leftPos + slot.x;
+            int y = topPos + slot.y;
+            int rule = menu.layout().rule(i);
+            if (rule != 0) {
+                boolean pinned = rule == BackpackLayout.LOCKED;
+                int color = pinned ? 0xFFFFD647 : 0xFF69FFF3;
+                if (!slot.hasItem()) {
+                    if (!pinned) {
+                        graphics.item(new ItemStack(Item.byId(rule)), x, y);
+                        graphics.fill(x, y, x + 16, y + 16, 0x998B8B8B);
+                    }
+                    if (insidePanel(graphics.mouseX(), graphics.mouseY(), x, y, 16, 16))
+                        graphics.setTooltipForNextFrame(pinned ? Component.translatable("container.totem.layout.pin")
+                                : Component.translatable("container.totem.layout.memory", new ItemStack(Item.byId(rule)).getHoverName()),
+                                graphics.mouseX(), graphics.mouseY());
+                }
+                graphics.fill(x, y, x + 5, y + 2, color);
+                graphics.fill(x, y, x + 2, y + 5, color);
+            }
+            if (matches[0] != 0) {
+                if ((matches[1 + i / 32] & (1 << (i % 32))) == 0)
+                    graphics.fill(x, y, x + 16, y + 16, 0xA0303030);
+                else graphics.outline(x - 1, y - 1, 18, 18, 0xFFFFFF70);
+            }
         }
     }
 
@@ -262,6 +335,18 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         if (observerReadOnly) return true;
+        if (search != null && !search.isMouseOver(event.x(), event.y()) && search.isFocused()) setFocused(null);
+        if (!menu.isDeathBackpack() && event.hasAltDown()
+                && (event.button() == InputConstants.MOUSE_BUTTON_LEFT || event.button() == InputConstants.MOUSE_BUTTON_RIGHT)
+                && insidePanel(event.x(), event.y(), leftPos + 7, topPos + 17, 162, visibleRows * 18)) {
+            int col = (int) (event.x() - leftPos - 7) / 18;
+            int row = firstVisibleRow + (int) (event.y() - topPos - 17) / 18;
+            int index = row * 9 + col;
+            if (minecraft.gameMode != null && index < BackpackLayout.LIMIT)
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId,
+                        (event.button() == InputConstants.MOUSE_BUTTON_LEFT ? BackpackLayout.PIN : BackpackLayout.REMEMBER) + index);
+            return true;
+        }
         int x = leftPos + BackpackMenu.UPGRADE_PANEL_X + 6;
         if (showControls() && insidePanel(event.x(), event.y(), x, controlsTop() + 42, 90, 18)) {
             int slot = (int) (event.x() - x) / 18;
@@ -281,6 +366,11 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
+        if (!observerReadOnly && search != null && search.isFocused()) {
+            if (event.key() == InputConstants.KEY_ESCAPE || event.key() == InputConstants.KEY_RETURN) setFocused(null);
+            else search.keyPressed(event);
+            return true;
+        }
         if (!observerReadOnly) return super.keyPressed(event);
         if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) onClose();
         return true;
@@ -329,6 +419,9 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
                 imageWidth, 96, 256, 256);
         renderScrollbar(graphics);
         if (backpackMenu.isDeathBackpack()) return;
+        int field = topPos + inventoryLabelY;
+        graphics.fill(leftPos + 86, field - 2, leftPos + 169, field + 10, 0xFF555555);
+        graphics.fill(leftPos + 87, field - 1, leftPos + 168, field + 9, 0xFF191919);
         int left = leftPos + BackpackMenu.UPGRADE_PANEL_X;
         int top = topPos;
         if (showControls()) {

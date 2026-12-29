@@ -3,6 +3,8 @@ package dev.totem.remnant.death;
 import dev.totem.remnant.item.BackpackItemHelper;
 import dev.totem.remnant.inventory.AutomationControls;
 import dev.totem.remnant.inventory.BackpackMenu;
+import dev.totem.remnant.inventory.BackpackActions;
+import dev.totem.remnant.inventory.BackpackLayout;
 import dev.totem.remnant.upgrade.AutomationFilter.Channel;
 import dev.totem.remnant.upgrade.BackpackMatchingPickup;
 import dev.totem.remnant.registry.RemnantItemRegistration;
@@ -747,6 +749,104 @@ public final class BackpackUpgradeGameTest {
                     "Missing upgrade accepted controls or sample would not clear");
             player.setItemInHand(InteractionHand.MAIN_HAND, bag.copy());
             require(helper, !menu.clickMenuButton(player, allow), "Replaced backpack accepted stale controls");
+            helper.succeed();
+        } finally {
+            player.discard();
+        }
+    }
+
+    @GameTest(maxTicks = 40)
+    @SuppressWarnings("removal")
+    public void reservedAndRememberedSlotsSurvivePickupSortingAndReopen(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        try {
+            var bag = new ItemStack(RemnantItemRegistration.BACKPACK_STANDARD);
+            install(bag, RemnantItemRegistration.UPGRADE_MATCHING_PICKUP, RemnantItemRegistration.UPGRADE_COMPACTION);
+            player.setItemInHand(InteractionHand.MAIN_HAND, bag);
+            bag.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            var menu = (BackpackMenu) player.containerMenu;
+            require(helper, !menu.clickMenuButton(player, BackpackLayout.PIN + 18)
+                    && !menu.clickMenuButton(player, BackpackLayout.REMEMBER + 17)
+                    && !menu.clickMenuButton(player, Integer.MAX_VALUE), "Unusable layout buttons were accepted");
+            require(helper, menu.clickMenuButton(player, BackpackLayout.PIN), "Could not pin an empty slot");
+            menu.setCarried(new ItemStack(Items.RAW_IRON, 7));
+            require(helper, menu.clickMenuButton(player, BackpackLayout.REMEMBER + 17)
+                    && menu.getCarried().getCount() == 7, "Remembering a sample consumed it");
+            menu.setCarried(new ItemStack(Items.DIRT));
+            menu.clicked(17, 0, ContainerInput.PICKUP, player);
+            require(helper, !menu.getSlot(17).hasItem() && menu.getCarried().is(Items.DIRT),
+                    "Different item entered remembered slot");
+            menu.setCarried(ItemStack.EMPTY);
+            require(helper, player.getInventory().add(new ItemStack(Items.RAW_IRON, 8))
+                    && menu.getSlot(17).getItem().getCount() == 8, "Empty memory did not attract incoming iron");
+            menu.storage().setItem(0, new ItemStack(Items.RAW_IRON));
+            require(helper, menu.getSlot(0).getItem().is(Items.RAW_IRON), "Pinned iron was consumed by compaction");
+            require(helper, player.getInventory().add(new ItemStack(Items.RAW_IRON))
+                    && menu.getSlot(0).getItem().getCount() == 1 && !menu.getSlot(17).hasItem()
+                    && menu.getSlot(1).getItem().is(Items.RAW_IRON_BLOCK), "Output overwrote reserved inputs");
+            menu.storage().setItem(16, new ItemStack(Items.APPLE));
+            require(helper, BackpackActions.sort(player, false) && menu.getSlot(0).getItem().is(Items.RAW_IRON)
+                    && menu.getSlot(1).getItem().is(Items.APPLE) && !menu.getSlot(17).hasItem(),
+                    "Sort did not preserve reserved slots");
+            player.closeContainer();
+            require(helper, !menu.clickMenuButton(player, BackpackLayout.PIN), "Stale menu could edit layout");
+            bag.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            menu = (BackpackMenu) player.containerMenu;
+            require(helper, menu.layout().locked(0) && menu.layout().remembers(Items.RAW_IRON, 18),
+                    "Reopen lost layout");
+            player.getInventory().setItem(9, new ItemStack(Items.RAW_IRON, 2));
+            require(helper, !menu.quickMoveStack(player, menu.playerSlotStart()).isEmpty()
+                    && menu.getSlot(17).getItem().getCount() == 2 && menu.getSlot(0).getItem().getCount() == 1,
+                    "Quick transfer did not honor memory before ordinary stacks");
+            require(helper, menu.clickMenuButton(player, BackpackLayout.PIN)
+                    && menu.clickMenuButton(player, BackpackLayout.REMEMBER + 17)
+                    && !menu.layout().configured(18), "Layout could not be cleared");
+            helper.succeed();
+        } finally {
+            player.discard();
+        }
+    }
+
+    @GameTest(maxTicks = 40)
+    @SuppressWarnings("removal")
+    public void panelHoverAndFullBagRespectLayout(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        try {
+            var bag = new ItemStack(RemnantItemRegistration.BACKPACK_BASIC);
+            install(bag, RemnantItemRegistration.UPGRADE_COMPACTION);
+            player.setItemInHand(InteractionHand.MAIN_HAND, bag);
+            bag.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            var menu = (BackpackMenu) player.containerMenu;
+            menu.setCarried(new ItemStack(Items.RAW_IRON));
+            require(helper, menu.clickMenuButton(player, BackpackLayout.REMEMBER + 6)
+                    && menu.clickMenuButton(player, BackpackLayout.PIN + 1), "Layout setup failed");
+            menu.setCarried(ItemStack.EMPTY);
+            player.closeContainer();
+            var contents = new ArrayList<ItemStack>();
+            for (int i = 0; i < 9; i++) contents.add(new ItemStack(Items.STONE, 64));
+            contents.set(1, new ItemStack(Items.RAW_IRON, 3));
+            contents.set(6, new ItemStack(Items.RAW_IRON, 9));
+            bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(contents));
+            var before = bag.copy();
+            require(helper, !BackpackCompaction.compactIfEnabled(helper.getLevel(), bag) && ItemStack.matches(before, bag),
+                    "Compaction used a remembered input slot for the output or lost materials");
+            contents.set(6, ItemStack.EMPTY);
+            contents.set(8, new ItemStack(Items.APPLE));
+            bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(contents));
+            var access = (dev.totem.remnant.inventory.BackpackPanelMenuAccess) player.inventoryMenu;
+            access.totem$selectBackpackSlot(0);
+            var panel = access.totem$getBackpackPanel();
+            require(helper, !panel.canPlaceItem(6, new ItemStack(Items.DIRT))
+                    && panel.canPlaceItem(6, new ItemStack(Items.RAW_IRON)), "Panel ignored the remembered type");
+            require(helper, BackpackActions.sort(player, false)
+                    && panel.getItem(0).is(Items.APPLE) && panel.getItem(6).isEmpty()
+                    && panel.getItem(1).getCount() == 3, "Panel sort changed reserved positions");
+            require(helper, BackpackActions.sortHovered(player, 36, bag.copy())
+                    && panel.getItem(6).isEmpty() && panel.getItem(1).getCount() == 3, "Hovered sort moved a reservation");
+            player.getInventory().setItem(9, new ItemStack(Items.RAW_IRON, 2));
+            require(helper, BackpackActions.sort(player, true) && panel.getItem(6).getCount() == 2
+                    && panel.getItem(1).getCount() == 3 && player.getInventory().getItem(9).isEmpty(),
+                    "Matching sort did not fill memory or changed the pinned sample");
             helper.succeed();
         } finally {
             player.discard();

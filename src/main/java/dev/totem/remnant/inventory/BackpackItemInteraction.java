@@ -103,18 +103,7 @@ public final class BackpackItemInteraction {
                     || !(player instanceof ServerPlayer sp
                     ? PortableContainerPolicy.mayInsertIntoBackpack(sp.level(), other)
                     : PortableContainerPolicy.mayInsertIntoBackpack(other))) return;
-            for (int pass = 0; pass < 2 && !next.isEmpty(); pass++) {
-                for (int i = 0; i < capacity && !next.isEmpty(); i++) {
-                    ItemStack at = items.get(i);
-                    if (pass == 0 && !at.isEmpty() && ItemStack.isSameItemSameComponents(at, next)) {
-                        int move = Math.min(next.getCount(), at.getMaxStackSize() - at.getCount());
-                        at.grow(move); next.shrink(move);
-                    } else if (pass == 1 && at.isEmpty()) {
-                        items.set(i, next.split(Math.min(next.getCount(), next.getMaxStackSize())));
-                    }
-                }
-            }
-            if (next.getCount() == other.getCount()) return;
+            if (!BackpackLayout.read(bag).insert(items, capacity, next)) return;
         } else {
             int index = selected(bag);
             if (index < 0 || !other.isEmpty()) return;

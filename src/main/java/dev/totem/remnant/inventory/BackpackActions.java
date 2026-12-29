@@ -39,7 +39,7 @@ public final class BackpackActions {
                 : Math.clamp(dev.totem.remnant.upgrade.BackpackCapacity.configuredSlots(bag), 0, 72);
         if (capacity == 0) return false;
         while (all.size() < capacity) all.add(ItemStack.EMPTY);
-        var proposal = sorted(all.subList(0, capacity));
+        var proposal = sortedStorage(bag, all.subList(0, capacity));
         if (proposal.size() != capacity) return false;
         for (int i = 0; i < capacity; i++) all.set(i, proposal.get(i));
         var staged = bag.copy();
@@ -108,7 +108,7 @@ public final class BackpackActions {
         }
         if (targets.isEmpty()) return false;
         List<ItemStack> before = targets.stream().map(slot -> slot.getItem().copy()).toList();
-        List<ItemStack> proposal = sorted(before);
+        List<ItemStack> proposal = sortedStorage(pinned, before);
         if (proposal.size() != targets.size()) return false;
         boolean deathStorage = backpack != null ? backpack.isDeathBackpack()
                 : pinned.getItem() instanceof dev.totem.remnant.item.DeathBackpackItem;
@@ -146,6 +146,18 @@ public final class BackpackActions {
         } else if (!panel.replaceActiveContents(proposal, pinned)) return false;
         menu.broadcastChanges();
         return true;
+    }
+
+    private static List<ItemStack> sortedStorage(ItemStack bag, List<ItemStack> before) {
+        var layout = BackpackLayout.read(bag);
+        var free = new ArrayList<ItemStack>();
+        for (int i = 0; i < before.size(); i++) if (layout.rule(i) == 0) free.add(before.get(i));
+        var sorted = sorted(free);
+        if (sorted.size() != free.size()) return List.of();
+        var result = new ArrayList<>(before);
+        int next = 0;
+        for (int i = 0; i < before.size(); i++) if (layout.rule(i) == 0) result.set(i, sorted.get(next++));
+        return result;
     }
 
     static List<ItemStack> sorted(List<ItemStack> before) {

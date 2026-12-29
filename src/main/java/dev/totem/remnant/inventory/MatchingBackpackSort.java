@@ -61,24 +61,13 @@ public final class MatchingBackpackSort {
             for (Bag bag : bags) {
                 if (!validSource(bag.slot, player) || bag.capacity < 1 || bag.capacity > 72
                         || bag.contents.stream().anyMatch(item -> !validCount(item))) return false;
+                var layout = BackpackLayout.read(bag.stack);
                 for (ItemStack incoming : remaining) {
                     if (incoming.isEmpty() || incoming.getItem() instanceof AbstractBackpackItem
-                            || bag.originalContents.stream().noneMatch(item -> !item.isEmpty()
+                            || !layout.remembers(incoming.getItem(), bag.capacity) && bag.originalContents.stream().noneMatch(item -> !item.isEmpty()
                             && ItemStack.isSameItemSameComponents(item, incoming))
                             || !PortableContainerPolicy.mayInsertIntoBackpack(player.level(), incoming)) continue;
-                    for (int pass = 0; pass < 2 && !incoming.isEmpty(); pass++) {
-                        for (int slot = 0; slot < bag.capacity && !incoming.isEmpty(); slot++) {
-                            ItemStack stored = bag.contents.get(slot);
-                            if (pass == 0 ? stored.isEmpty() || !ItemStack.isSameItemSameComponents(stored, incoming)
-                                    : !stored.isEmpty()) continue;
-                            int amount = Math.min(incoming.getCount(), incoming.getMaxStackSize() - stored.getCount());
-                            if (amount > 0) {
-                                bag.contents.set(slot, incoming.copyWithCount(stored.getCount() + amount));
-                                incoming.shrink(amount);
-                                bag.changed = true;
-                            }
-                        }
-                    }
+                    if (layout.insert(bag.contents, bag.capacity, incoming)) bag.changed = true;
                 }
                 if (bag.changed) bag.prepare(player);
             }
