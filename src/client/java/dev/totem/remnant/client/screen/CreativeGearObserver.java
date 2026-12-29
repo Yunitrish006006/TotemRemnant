@@ -11,6 +11,8 @@ import net.minecraft.client.input.*;
 import net.minecraft.client.multiplayer.chat.ChatAbilities;
 import net.minecraft.client.player.ItemActivation;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.player.RemotePlayer;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.network.chat.Component;
 import net.minecraft.stats.StatsCounter;
 import net.minecraft.world.entity.player.Input;
@@ -64,9 +66,10 @@ public final class CreativeGearObserver implements ObserverScreenProvider, Predi
         // The native ItemPickerMenu constructor sets its owner's containerMenu. Give it a detached owner.
         var owner = new LocalPlayer(mc, mc.level, mc.player.connection, new StatsCounter(), new ClientRecipeBook(),
                 Input.EMPTY, false, ChatAbilities.NO_RESTRICTIONS, new ItemActivation());
-        owner.setId(-1 - (context.targetId().hashCode() & 0x7ffffffe));
+        var target = new RemotePlayer(mc.level, new GameProfile(context.targetId(), context.targetName()));
+        target.setId(-1 - (context.targetId().hashCode() & 0x7ffffffe));
         owner.getAbilities().instabuild = true;
-        var view = new View(owner, context.stopObserving());
+        var view = new View(owner, target, context.stopObserving());
         var handle = new ObserverScreenHandle() {
             private long sequence = -1, cursorSequence = -1;
             @Override public Screen screen() { client(); return view; }
@@ -74,7 +77,7 @@ public final class CreativeGearObserver implements ObserverScreenProvider, Predi
                 client();
                 if (view.stopped || !valid(next) || next.sequence() <= sequence) return;
                 var slots = next.slots();
-                for (int i = 0; i < COUNT; i++) owner.inventoryMenu.getSlot(FIRST + i).set(displayStack(slots.get(i)));
+                for (int i = 0; i < COUNT; i++) target.inventoryMenu.getSlot(FIRST + i).set(displayStack(slots.get(i)));
                 sequence = next.sequence();
             }
             @Override public void applyCursor(ObserverRemoteCursor next) {
@@ -91,12 +94,14 @@ public final class CreativeGearObserver implements ObserverScreenProvider, Predi
 
     public static final class View extends CreativeModeInventoryScreen implements ObserverReadOnlyScreen {
         public final LocalPlayer owner;
+        public final RemotePlayer target;
         public final CreativeModeTab tab;
         private final Runnable stop;
         private boolean stopped;
-        private View(LocalPlayer owner, Runnable stop) {
+        private View(LocalPlayer owner, RemotePlayer target, Runnable stop) {
             super(owner, owner.connection.enabledFeatures(), false);
             this.owner = owner;
+            this.target = target;
             this.stop = stop;
             this.tab = CreativeModeTabs.tabs().stream().filter(t -> t.getType() == CreativeModeTab.Type.INVENTORY)
                     .findFirst().orElseThrow();
