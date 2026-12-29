@@ -17,21 +17,26 @@ import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
-import java.util.EnumMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
 /** Keeps the ordinary dyed model and adds untinted pins for installed modules. */
 public final class BackpackBadgeModel extends WrapperUnbakedItemModel {
-    private final EnumMap<BackpackUpgradeType, ItemModel.Unbaked> badges = new EnumMap<>(BackpackUpgradeType.class);
+    private final List<ItemModel.Unbaked> badges = new ArrayList<>();
+    private static final BackpackUpgradeType[] TYPES = BackpackUpgradeType.values();
 
     private BackpackBadgeModel(ItemModel.Unbaked base) {
         super(base);
-        for (BackpackUpgradeType type : BackpackUpgradeType.values()) {
+        for (BackpackUpgradeType type : TYPES) {
             Identifier id = Identifier.fromNamespaceAndPath("totem",
                     "item/remnant/backpack/badge_" + type.name().toLowerCase(Locale.ROOT));
-            badges.put(type, new CuboidItemModelWrapper.Unbaked(id, Optional.empty(), List.of()));
+            badges.add(new CuboidItemModelWrapper.Unbaked(id, Optional.empty(), List.of()));
+        }
+        for (int count = 2; count <= 4; count++) {
+            Identifier id = Identifier.fromNamespaceAndPath("totem", "item/remnant/backpack/capacity_" + count);
+            badges.add(new CuboidItemModelWrapper.Unbaked(id, Optional.empty(), List.of()));
         }
     }
 
@@ -47,7 +52,7 @@ public final class BackpackBadgeModel extends WrapperUnbakedItemModel {
     @Override
     public void resolveDependencies(ResolvableModel.Resolver resolver) {
         super.resolveDependencies(resolver);
-        badges.values().forEach(badge -> badge.resolveDependencies(resolver));
+        badges.forEach(badge -> badge.resolveDependencies(resolver));
     }
 
     // Offsets in texels from the single pin. Keep rows centered when only one pin is present.
@@ -67,9 +72,7 @@ public final class BackpackBadgeModel extends WrapperUnbakedItemModel {
             // Extend slightly beyond both faces of the generated item to avoid coplanar quads.
             Matrix4f local = new Matrix4f(transform)
                     .translate(position.x() / 16f, position.y() / 16f, 0).scale(1, 1, 1.25f);
-            var models = new EnumMap<BackpackUpgradeType, ItemModel>(BackpackUpgradeType.class);
-            badges.forEach((type, badge) -> models.put(type, badge.bake(context, local)));
-            return models;
+            return badges.stream().map(badge -> badge.bake(context, local)).toList();
         }).toList()).toList();
 
         return (state, stack, resolver, display, level, owner, seed) -> {
@@ -78,17 +81,23 @@ public final class BackpackBadgeModel extends WrapperUnbakedItemModel {
                 return;
             }
             List<ItemStack> slots = BackpackUpgradeData.read(stack, backpack.tier().upgradeSlots());
+            int capacity = 0;
             int count = 0;
             for (ItemStack slot : slots) {
-                if (!slot.isEmpty()) count++;
+                if (!(slot.getItem() instanceof BackpackUpgradeItem module)) continue;
+                if (module.type() != BackpackUpgradeType.CAPACITY || ++capacity == 1) count++;
             }
             state.ensureCapacity(count);
             int index = 0;
             for (ItemStack slot : slots) {
-                if (slot.getItem() instanceof BackpackUpgradeItem module) {
-                    ItemModel badge = layouts.get(count).get(index++).get(module.type());
-                    badge.update(state, stack, resolver, display, level, owner, seed);
+                if (!(slot.getItem() instanceof BackpackUpgradeItem module)) continue;
+                int badgeIndex = module.type().ordinal();
+                if (module.type() == BackpackUpgradeType.CAPACITY) {
+                    if (capacity == 0) continue;
+                    if (capacity > 1) badgeIndex = TYPES.length + capacity - 2;
+                    capacity = 0;
                 }
+                layouts.get(count).get(index++).get(badgeIndex).update(state, stack, resolver, display, level, owner, seed);
             }
         };
     }

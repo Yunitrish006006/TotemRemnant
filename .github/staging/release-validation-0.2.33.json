@@ -3,10 +3,10 @@
   "java": 25,
   "minecraft": "26.4",
   "artifact": "totem-remnant-0.2.33.jar",
-  "sha512": "626892c12f404ca19f0f9eff45df0d86e04b089baa58914ae7459caf29f15310873cf7c24e5c63aef164b6c82d503c1afe2ac69bb36df9a8837851a3fff58e76",
+  "sha512": "7bcf39c2eec9f19b3d2064346a108eb7fa567c0774daaa2bef610bfaf84878d1961a44ad8e0b047780922fcb2d355c7bf52771b78737ef4e952ec5e62fae6104",
   "core_version": "0.7.25",
   "core_source_commit": "b752da8effa78be92c6ce1d1cefef0931ad3f4d3",
   "core_artifact_sha512": "698af3bb2e0d8f8638865cda2d70cfdd8efb858920aeab36ddda9605a5852da020259d721341844ea193eaa4ddbf8db884c4f4221234135acbc0977bbd8815c2",
-  "validation_scope": "Java 25, Minecraft 26.4. Unit tests, assembly, 96 server GameTests including open-view pickup, and the production client controls and provider test passed. Dedicated Observer validation uses a focused 26.4 test harness. Exact-commit CI covers restart persistence and artifact verification.",
-  "independent_review": "Independent review found a stale inventory view after automatic pickup. Follow-up review cleared the shared refresh logic, open-menu regression, button handling and semantic Observer changes."
+  "validation_scope": "Java 25, Minecraft 26.4. Unit tests and assembly passed. Production client inventory and dye showcases covered all tiers, every module, mixed socket ordering and grouped capacity counts. All new 16px textures passed strict palette and transparency verification. Exact-commit CI covers server, restart and artifact binding.",
+  "independent_review": "Independent review found no blocker in the tier-specific models, sprites or grouped badge layout. Added and ran a production rendering regression for interleaved capacity modules after review."
 }

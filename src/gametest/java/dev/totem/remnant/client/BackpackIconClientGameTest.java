@@ -43,22 +43,31 @@ public final class BackpackIconClientGameTest implements FabricClientGameTest {
                         UPGRADE_PERFECT_PRESERVATION)) {
                     inventory.setItem(slot++, bag(BACKPACK_BASIC, module));
                 }
+                inventory.setItem(29, bag(BACKPACK_ADVANCED, UPGRADE_CAPACITY, UPGRADE_CRAFTING, UPGRADE_CAPACITY));
                 inventory.setItem(30, bag(BACKPACK_STANDARD, UPGRADE_CRAFTING, UPGRADE_CAPACITY));
                 inventory.setItem(31, bag(BACKPACK_ADVANCED, UPGRADE_CRAFTING, UPGRADE_CAPACITY, UPGRADE_ENDER_ACCESS));
                 inventory.setItem(32, bag(BACKPACK_NETHERITE, UPGRADE_CRAFTING, UPGRADE_CAPACITY,
                         UPGRADE_ENDER_ACCESS, UPGRADE_SOULBOUND_CHARGE));
                 inventory.setItem(33, bag(BACKPACK_NETHERITE, UPGRADE_CAPACITY, UPGRADE_CAPACITY,
                         UPGRADE_CAPACITY, UPGRADE_CAPACITY));
+                inventory.setItem(34, bag(BACKPACK_NETHERITE, UPGRADE_CAPACITY, UPGRADE_CAPACITY));
+                inventory.setItem(35, bag(BACKPACK_NETHERITE, UPGRADE_CAPACITY, UPGRADE_CAPACITY, UPGRADE_CAPACITY));
                 player.inventoryMenu.broadcastFullState();
             });
             context.waitFor(client -> client.player.getInventory().getItem(33).is(BACKPACK_NETHERITE));
             context.runOnClient(client -> {
                 var identities = new HashSet<>();
-                for (int slot = 9; slot <= 33; slot++) {
-                    if (slot == 29) continue;
+                for (int slot = 9; slot <= 35; slot++) {
                     if (!identities.add(identity(client, client.player.getInventory().getItem(slot)))) {
                         throw new AssertionError("Duplicate backpack model at inventory slot " + slot);
                     }
+                }
+                var mixed = identity(client, client.player.getInventory().getItem(29));
+                if (!mixed.equals(identity(client, bag(BACKPACK_ADVANCED,
+                        UPGRADE_CAPACITY, UPGRADE_CAPACITY, UPGRADE_CRAFTING)))
+                        || mixed.equals(identity(client, bag(BACKPACK_ADVANCED,
+                        UPGRADE_CRAFTING, UPGRADE_CAPACITY, UPGRADE_CAPACITY)))) {
+                    throw new AssertionError("Capacity count must appear at the first capacity socket");
                 }
                 var bag = bag(BACKPACK_STANDARD, UPGRADE_CAPACITY, UPGRADE_CAPACITY);
                 Object two = identity(client, bag);
@@ -70,6 +79,7 @@ public final class BackpackIconClientGameTest implements FabricClientGameTest {
                 client.setScreenAndShow(new InventoryScreen(client.player));
             });
             context.waitForScreen(InventoryScreen.class);
+            context.getInput().setCursorPos(15, 15);
             context.waitTicks(10);
             context.takeScreenshot("backpack-icons");
             context.setScreen(() -> null);

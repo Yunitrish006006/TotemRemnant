@@ -22,7 +22,12 @@ class BackpackIconTest {
         var sprites = new HashSet<String>();
         for (var tier : TieredBackpackItem.BackpackTier.values()) {
             String name = tier.name().toLowerCase(Locale.ROOT);
+            assertTrue(sprites.add(sprite("backpack_" + name, "layer0", name + "_body")), name);
             assertTrue(sprites.add(sprite("backpack_" + name, "layer1", name)), name);
+        }
+        for (int count = 2; count <= 4; count++) {
+            String name = "capacity_" + count;
+            assertTrue(sprites.add(sprite("backpack/" + name, "layer0", name)), name);
         }
         assertTrue(sprites.add(sprite("death_backpack", "layer0", "death")));
         for (var upgrade : BackpackUpgradeType.values()) {
