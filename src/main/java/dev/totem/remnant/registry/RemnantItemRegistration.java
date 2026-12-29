@@ -4,12 +4,14 @@ import dev.totem.remnant.item.DeathBackpackItem;
 import dev.totem.remnant.item.TieredBackpackItem;
 import dev.totem.remnant.upgrade.BackpackUpgradeItem;
 import dev.totem.remnant.upgrade.BackpackUpgradeType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 /** Remnant item owner exposing canonical IDs. TotemCore owns legacy aliases. */
 public final class RemnantItemRegistration {
@@ -68,7 +70,9 @@ public final class RemnantItemRegistration {
     ) {
         Identifier id = Identifier.fromNamespaceAndPath(namespace, path);
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
-        Item.Properties properties = new Item.Properties().setId(key).stacksTo(1);
+        Item.Properties properties = new Item.Properties().setId(key).stacksTo(1)
+                .component(DataComponents.TOOLTIP_DISPLAY,
+                        TooltipDisplay.DEFAULT.withHidden(DataComponents.CONTAINER, true));
         if (tier == TieredBackpackItem.BackpackTier.NETHERITE) properties.fireResistant();
         if (BuiltInRegistries.ITEM.containsKey(id)) {
             return BuiltInRegistries.ITEM.getValue(id);

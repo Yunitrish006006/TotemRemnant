@@ -3,10 +3,10 @@
   "java": 25,
   "minecraft": "26.4",
   "artifact": "totem-remnant-0.2.33.jar",
-  "sha512": "2c49e58ce6212684e5cc694dc77ab146af60c24fc51c62c145405e5249cd88454fe93da947b9bb6a2d04ce33ddd2d1142fcbbcb0bb7c26b53e0370760d4fe519",
+  "sha512": "15c80b15ce7deb2f2549cdc42ce4f783b6a9c992236ed29053be291b3d9acd9e0a031cd4cb1443b90d9a97114645105b07efaf0f278efe5ad8d3bf7abb310ad9",
   "core_version": "0.7.25",
   "core_source_commit": "b752da8effa78be92c6ce1d1cefef0931ad3f4d3",
   "core_artifact_sha512": "698af3bb2e0d8f8638865cda2d70cfdd8efb858920aeab36ddda9605a5852da020259d721341844ea193eaa4ddbf8db884c4f4221234135acbc0977bbd8815c2",
-  "validation_scope": "Minecraft 26.4 on Java 25. Local tests, assembly and GameTest compilation passed. Server GameTests covered custom metal protection and matching after compaction. Exact-source CI is required for the final recovery-row guard and restart persistence.",
-  "independent_review": "Independent review of the pickup, compaction and matching-sort changes found no blocker. Added overflow guards and a custom-output negative case after review."
+  "validation_scope": "Minecraft 26.4 on Java 25. Local unit tests, assembly and all 95 server GameTests passed. Includes in-place upgrade swaps, overlapping protection, legacy recovery and item icon uniqueness. Production bundle preview checked in English and Traditional Chinese. Exact-source CI and restart probes required.",
+  "independent_review": "Independent review covered the tooltip and protection changes. Follow-up review found no blocker after correcting slot addressing, clarifying all four translations and exercising real menu clicks."
 }

@@ -123,5 +123,11 @@
   "container.totem.death_backpack.equip": "装備する",
   "container.totem.death_backpack.equip.tooltip": "空いている防具スロットに装備します。装備中のアイテムはそのままです。",
   "tooltip.totem.backpack.selected": "選択中: %s × %s",
-  "tooltip.totem.backpack.bundle_controls": "左クリック: 収納 · 右クリック: 取り出す · ホイール: 選択"
+  "tooltip.totem.backpack.bundle_controls": "左クリック: 収納 · 右クリック: 取り出す · ホイール: 選択",
+  "tooltip.totem.backpack.capacity": "使用中 %1$s / %2$s",
+  "tooltip.totem.backpack.modules": "拡張 %1$s / %2$s",
+  "tooltip.totem.backpack.page": "%1$s / %2$s ページ",
+  "tooltip.totem.backpack.preview_controls": "ホイールで選択・中クリックで整理",
+  "tooltip.totem.backpack.fireproof": "ネザライトは耐火性があります",
+  "tooltip.totem.backpack.overlap": "%1$s とは併用できません"
 }

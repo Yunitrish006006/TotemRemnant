@@ -14,6 +14,7 @@ public final class TotemRemnantClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BackpackBadgeModel.register();
+        UpgradeHints.register();
         net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback.EVENT.register(component ->
                 component instanceof dev.totem.remnant.item.BackpackTooltip backpack
                         ? new ClientBackpackTooltip(backpack) : null);

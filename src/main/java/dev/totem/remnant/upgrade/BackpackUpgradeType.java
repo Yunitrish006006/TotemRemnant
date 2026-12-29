@@ -14,6 +14,13 @@ public enum BackpackUpgradeType {
     VOID_PROTECTION,
     PERFECT_PRESERVATION;
 
+    /** Redundant protection is refused in either insertion order. Old saves remain removable. */
+    public boolean overlaps(BackpackUpgradeType other) {
+        return (this == other && this != CAPACITY)
+                || (this == PERFECT_PRESERVATION && other.isPreservationProtection())
+                || (other == PERFECT_PRESERVATION && isPreservationProtection());
+    }
+
     /** Capabilities folded into the one-slot Perfect Preservation module. */
     public boolean isPreservationProtection() {
         return this == BLAST_PROTECTION
