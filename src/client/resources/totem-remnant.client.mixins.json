@@ -8,6 +8,7 @@
     "InventoryScreenBackpackPanelMixin",
     "ItemEntityRenderStateMixin",
     "ItemEntityRendererMixin",
+    "WornBackpackMixin",
     "BackpackItemMouseActionMixin",
     "BackpackSlotWidgetMixin",
     "SidebarAbstractRecipeBookScreenAccessor",

@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import dev.totem.remnant.registry.RemnantDataComponents;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +32,27 @@ public final class BackpackDyeingGameTest {
     private static final BlockPos CAULDRON_POS = new BlockPos(2, 1, 2);
     private static final Component CUSTOM_NAME = Component.literal("採礦用品");
     private static final CustomData ADDON_DATA = addonData();
+
+    @GameTest(maxTicks = 20)
+    public void chestSlotAcceptsOnlyOrdinaryBackpacksAndPreservesContents(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayer(GameType.SURVIVAL);
+        var menu = player.inventoryMenu;
+        for (Item tier : List.of(RemnantItemRegistration.BACKPACK_BASIC, RemnantItemRegistration.BACKPACK_STANDARD,
+                RemnantItemRegistration.BACKPACK_ADVANCED, RemnantItemRegistration.BACKPACK_NETHERITE)) {
+            var pack = populatedBackpack(tier);
+            pack.set(RemnantDataComponents.ACCENT, new DyedItemColor(0x227777));
+            var expected = pack.copy();
+            menu.setCarried(pack);
+            menu.clicked(6, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+            require(helper, menu.getCarried().isEmpty() && ItemStack.matches(expected,
+                    player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)), "Equip failed " + tier);
+            menu.clicked(6, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+            require(helper, ItemStack.matches(expected, menu.getCarried()), "Unequip lost components " + tier);
+        }
+        require(helper, !menu.getSlot(6).mayPlace(new ItemStack(RemnantItemRegistration.DEATH_BACKPACK)),
+                "Death backpack must stay out of equipment");
+        helper.succeed();
+    }
 
     @GameTest(maxTicks = 20)
     public void everyTierUsesVanillaDyeMixingAndPreservesComponents(GameTestHelper helper) {
@@ -126,6 +148,48 @@ public final class BackpackDyeingGameTest {
                 "Death backpack unexpectedly matched a dye recipe");
         require(helper, !deathBackpack.is(ItemTags.CAULDRON_CAN_REMOVE_DYE),
                 "Death backpack unexpectedly joined the cauldron dye-removal tag");
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks = 20)
+    public void stringDyesOnlyThePocketAndCanResetIt(GameTestHelper helper) {
+        for (Item tier : List.of(RemnantItemRegistration.BACKPACK_BASIC, RemnantItemRegistration.BACKPACK_STANDARD,
+                RemnantItemRegistration.BACKPACK_ADVANCED, RemnantItemRegistration.BACKPACK_NETHERITE)) {
+            var bag = populatedBackpack(tier);
+            var body = new DyedItemColor(0x123456);
+            bag.set(DataComponents.DYED_COLOR, body);
+            var input = CraftingInput.of(3, 1, List.of(bag, new ItemStack(Items.STRING), new ItemStack(Items.DYE.pick(DyeColor.YELLOW))));
+            var world = helper.getLevel();
+            var recipe = world.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, world).orElseThrow().value();
+            ItemStack dyed = recipe.assemble(input);
+            require(helper, dyed.is(tier) && body.equals(dyed.get(DataComponents.DYED_COLOR))
+                    && dyed.has(RemnantDataComponents.ACCENT) && !bag.has(RemnantDataComponents.ACCENT),
+                    "Pocket dye changed the body, tier or input");
+            requirePreservedComponents(helper, dyed, "Pocket dye recipe");
+            var yellow = DyedItemColor.applyDyes((DyedItemColor)null, List.of(DyeColor.YELLOW));
+            require(helper, yellow.equals(dyed.get(RemnantDataComponents.ACCENT)), "Incorrect initial pocket color");
+            var mix = CraftingInput.of(3, 1, List.of(dyed, new ItemStack(Items.STRING),
+                    new ItemStack(Items.DYE.pick(DyeColor.BLUE))));
+            var mixed = recipe.assemble(mix);
+            var expected = DyedItemColor.applyDyes(yellow, List.of(DyeColor.BLUE));
+            require(helper, expected.equals(mixed.get(RemnantDataComponents.ACCENT))
+                    && body.equals(mixed.get(DataComponents.DYED_COLOR)), "Pocket mixing affected the body");
+            var recolor = CraftingInput.of(2, 1, List.of(mixed, new ItemStack(Items.DYE.pick(DyeColor.WHITE))));
+            var recolored = world.recipeAccess().getRecipeFor(RecipeType.CRAFTING, recolor, world)
+                    .orElseThrow().value().assemble(recolor);
+            require(helper, expected.equals(recolored.get(RemnantDataComponents.ACCENT))
+                    && !body.equals(recolored.get(DataComponents.DYED_COLOR)), "Body recipe lost the pocket");
+            requirePreservedComponents(helper, recolored, "Repeated pocket and body dye");
+
+            var reset = CraftingInput.of(2, 1, List.of(dyed, new ItemStack(Items.STRING)));
+            require(helper, recipe.matches(reset, world) && ItemStack.matches(bag, recipe.assemble(reset)),
+                    "Reset failed to restore the original backpack");
+            require(helper, !recipe.matches(CraftingInput.of(2, 1, List.of(bag, new ItemStack(Items.STRING))), world),
+                    "Reset recipe consumed string unnecessarily");
+            require(helper, !recipe.matches(CraftingInput.of(3, 1, List.of(
+                    new ItemStack(RemnantItemRegistration.DEATH_BACKPACK), new ItemStack(Items.STRING),
+                    new ItemStack(Items.DYE.pick(DyeColor.BLUE)))), world), "Death backpack accepted pocket dye");
+        }
         helper.succeed();
     }
 

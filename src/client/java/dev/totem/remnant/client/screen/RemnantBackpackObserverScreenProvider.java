@@ -6,6 +6,7 @@ import dev.totem.core.api.v1.client.observer.ObserverScreenHandle;
 import dev.totem.core.api.v1.client.observer.ObserverScreenProvider;
 import dev.totem.core.api.v1.client.observer.ObserverScreenSnapshot;
 import dev.totem.remnant.inventory.BackpackMenu;
+import dev.totem.remnant.registry.RemnantDataComponents;
 import dev.totem.remnant.inventory.BackpackLayout;
 import dev.totem.remnant.inventory.AutomationControls;
 import dev.totem.remnant.upgrade.AutomationFilter.Channel;
@@ -63,6 +64,8 @@ public final class RemnantBackpackObserverScreenProvider implements ObserverScre
         if (source.isDamaged()) result.setDamageValue(source.getDamageValue());
         if (source.hasFoil()) result.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         if (source.getItem() instanceof dev.totem.remnant.item.TieredBackpackItem tiered) {
+            if (source.has(RemnantDataComponents.ACCENT))
+                result.set(RemnantDataComponents.ACCENT, source.get(RemnantDataComponents.ACCENT));
             int count = tiered.tier().upgradeSlots();
             dev.totem.remnant.upgrade.BackpackUpgradeData.write(result,
                     dev.totem.remnant.upgrade.BackpackUpgradeData.read(source, count), count);

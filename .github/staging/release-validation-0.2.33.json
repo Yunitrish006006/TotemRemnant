@@ -3,10 +3,10 @@
   "java": 25,
   "minecraft": "26.4",
   "artifact": "totem-remnant-0.2.33.jar",
-  "sha512": "b631a09de827419eee8de4dc3071c896c808c1f9ce73cc1ce593b1c85bd5d8c1abcff9f293d968c1e01a5ccefa3401d4c4780f722e44eaf81655e279821f5824",
+  "sha512": "1c62ba6f027ad8c07b979771ec0bd13ac359b62e8d408edd27ba20337d61eb61cc66609cdddca7c268c9b96755b625cdbef6c236c65be7ba138679f74d2c6766",
   "core_version": "0.7.25",
   "core_source_commit": "b752da8effa78be92c6ce1d1cefef0931ad3f4d3",
   "core_artifact_sha512": "698af3bb2e0d8f8638865cda2d70cfdd8efb858920aeab36ddda9605a5852da020259d721341844ea193eaa4ddbf8db884c4f4221234135acbc0977bbd8815c2",
-  "validation_scope": "Minecraft 26.4 on Java 25. Unit checks, 98 required server GameTests, production client layout/search controls and read-only projection passed. Isolated focused 26.4 three-JVM Observer tests verified layout updates, remote cursor, both variants and close. CI must verify restart persistence and exact SHA.",
-  "independent_review": "Independent review found no blocker. Clarified matching from pinned samples and added direct full-bag, panel, hovered sort and matching sort regression tests."
+  "validation_scope": "Local Java 25 unit, assembly, production item model and dye client GameTests with inventory, hand, chest and four-tier screenshots. Dedicated server, recipe, chest inventory and restart checks required in exact-head CI.",
+  "independent_review": "Independent read-only recipe, data, rendering and incremental wearable reviews found no blockers. Added direct chest slot tests. No public release."
 }

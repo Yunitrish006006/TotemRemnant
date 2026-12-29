@@ -71,6 +71,7 @@ public final class RemnantItemRegistration {
         Identifier id = Identifier.fromNamespaceAndPath(namespace, path);
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
         Item.Properties properties = new Item.Properties().setId(key).stacksTo(1)
+                .equippable(net.minecraft.world.entity.EquipmentSlot.CHEST)
                 .component(DataComponents.TOOLTIP_DISPLAY,
                         TooltipDisplay.DEFAULT.withHidden(DataComponents.CONTAINER, true));
         if (tier == TieredBackpackItem.BackpackTier.NETHERITE) properties.fireResistant();

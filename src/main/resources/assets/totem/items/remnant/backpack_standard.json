@@ -1,12 +1,45 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "totem:item/remnant/backpack_standard",
-    "tints": [
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
       {
-        "type": "minecraft:dye",
-        "default": -2913711
+        "when": "gui",
+        "model": {
+          "type": "minecraft:model",
+          "model": "totem:item/remnant/backpack_standard",
+          "tints": [
+            {
+              "type": "minecraft:dye",
+              "default": -2913711
+            },
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "totem:remnant_accent"
+            }
+          ]
+        }
       }
-    ]
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "totem:item/remnant/backpack/pack_standard",
+      "tints": [
+        {
+          "type": "minecraft:dye",
+          "default": -2913711
+        },
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        },
+        {
+          "type": "totem:remnant_accent"
+        }
+      ]
+    }
   }
 }

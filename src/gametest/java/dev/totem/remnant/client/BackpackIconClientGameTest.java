@@ -83,6 +83,42 @@ public final class BackpackIconClientGameTest implements FabricClientGameTest {
             context.waitTicks(10);
             context.takeScreenshot("backpack-icons");
             context.setScreen(() -> null);
+            world.getServer().runOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                ItemStack pack = new ItemStack(BACKPACK_ADVANCED);
+                pack.set(DataComponents.DYED_COLOR, new DyedItemColor(0x4a2c2a));
+                pack.set(dev.totem.remnant.registry.RemnantDataComponents.ACCENT, new DyedItemColor(0x237370));
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pack);
+                player.inventoryMenu.broadcastFullState();
+            });
+            context.waitFor(c -> c.player.getMainHandItem().has(dev.totem.remnant.registry.RemnantDataComponents.ACCENT));
+            context.runOnClient(c -> {
+                var pack = c.player.getMainHandItem();
+                var plain = pack.copy();
+                plain.remove(dev.totem.remnant.registry.RemnantDataComponents.ACCENT);
+                if (identity(c, pack).equals(identity(c, plain))) throw new AssertionError("Pocket did not change appearance");
+                var rendered = new TrackingItemStackRenderState();
+                c.getItemModelResolver().updateForLiving(rendered, pack, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, c.player);
+                if (rendered.getModelIdentity().equals(identity(c, pack))) throw new AssertionError("Missing handheld model");
+            });
+            context.waitTicks(25);
+            context.takeScreenshot("backpack-held-model");
+            world.getServer().runOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                var pack = player.getMainHandItem();
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, pack);
+                player.inventoryMenu.broadcastFullState();
+            });
+            context.waitFor(c -> c.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(BACKPACK_ADVANCED));
+            var originalCamera = context.computeOnClient(c -> c.options.getCameraType());
+            try {
+                context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+                context.waitTicks(25);
+                context.takeScreenshot("backpack-worn-model");
+            } finally {
+                context.runOnClient(c -> c.options.setCameraType(originalCamera));
+            }
         }
     }
 

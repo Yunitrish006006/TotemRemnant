@@ -2,6 +2,7 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "totem:item/remnant/backpack/standard_body",
-    "layer1": "totem:item/remnant/backpack/standard"
+    "layer1": "totem:item/remnant/backpack/standard",
+    "layer2": "totem:item/remnant/backpack/standard_pocket"
   }
 }

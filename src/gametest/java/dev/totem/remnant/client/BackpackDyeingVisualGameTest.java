@@ -77,7 +77,7 @@ public final class BackpackDyeingVisualGameTest implements FabricClientGameTest 
             );
             graphics.centeredText(
                     font,
-                    Component.literal("四級背包皆使用遊戲內 minecraft:dyed_color 即時渲染"),
+                    Component.literal("包身與前袋可分開染色"),
                     width / 2,
                     panelTop + 29,
                     SECONDARY_TEXT
@@ -92,7 +92,7 @@ public final class BackpackDyeingVisualGameTest implements FabricClientGameTest 
 
             graphics.centeredText(
                     font,
-                    Component.literal("工作台染色與混色  ·  裝水煉藥鍋洗色"),
+                    Component.literal("背包＋線＋染料染前袋  ·  背包＋線還原前袋"),
                     width / 2,
                     panelTop + PANEL_HEIGHT - 17,
                     SECONDARY_TEXT
@@ -155,6 +155,14 @@ public final class BackpackDyeingVisualGameTest implements FabricClientGameTest 
             );
             ItemStack stack = new ItemStack(item);
             stack.set(DataComponents.DYED_COLOR, dyedColor);
+            var accent = switch (color) {
+                case RED -> DyeColor.YELLOW;
+                case YELLOW -> DyeColor.GREEN;
+                case CYAN -> DyeColor.BLUE;
+                default -> DyeColor.MAGENTA;
+            };
+            stack.set(dev.totem.remnant.registry.RemnantDataComponents.ACCENT,
+                    DyedItemColor.applyDyes((DyedItemColor)null, List.of(accent)));
             return new ShowcaseBackpack(
                     stack,
                     tierLabel,
