@@ -93,6 +93,13 @@ public final class RemnantRestartProbe implements ModInitializer {
         var profile = new com.mojang.authlib.GameProfile(UUID.fromString("df6d381c-9651-41b8-8549-33c069f357eb"), "RestartProbe");
         var player = new net.minecraft.server.level.ServerPlayer(server, level, profile,
                 net.minecraft.server.level.ClientInformation.createDefault());
+        if (verify) {
+            // PrepareSpawnTask.Ready loads the saved entity before calling placeNewPlayer in 26.4.
+            var saved = server.getPlayerList().loadPlayerData(new net.minecraft.server.players.NameAndId(profile))
+                    .orElseThrow(() -> new IllegalStateException("Restart player save missing"));
+            player.load(net.minecraft.world.level.storage.TagValueInput.create(
+                    net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        }
         var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
         var channel = new io.netty.channel.embedded.EmbeddedChannel(connection);
         server.getPlayerList().placeNewPlayer(connection, player,
