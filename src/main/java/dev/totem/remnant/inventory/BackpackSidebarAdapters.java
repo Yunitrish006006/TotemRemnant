@@ -14,7 +14,7 @@ import net.minecraft.world.entity.player.Inventory;
 
 /** Explicit, immutable registrations. Subclasses never inherit a sidebar adapter. */
 public enum BackpackSidebarAdapters {
-    INVENTORY(InventoryMenu.class, "inventory", 46),
+    INVENTORY(InventoryMenu.class, "inventory", BackGear.WINGS_SLOT + 1),
     CRAFTING(CraftingMenu.class, "crafting", 46),
     ENCHANTING(EnchantmentMenu.class, "enchanting", 38),
     CHEST(ChestMenu.class, "chest", -1),

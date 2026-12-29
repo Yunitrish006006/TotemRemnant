@@ -34,7 +34,7 @@ public final class BackpackDyeingGameTest {
     private static final CustomData ADDON_DATA = addonData();
 
     @GameTest(maxTicks = 20)
-    public void chestSlotAcceptsOnlyOrdinaryBackpacksAndPreservesContents(GameTestHelper helper) {
+    public void backpackSlotAcceptsOnlyOrdinaryBackpacksAndPreservesContents(GameTestHelper helper) {
         var player = helper.makeMockServerPlayer(GameType.SURVIVAL);
         var menu = player.inventoryMenu;
         for (Item tier : List.of(RemnantItemRegistration.BACKPACK_BASIC, RemnantItemRegistration.BACKPACK_STANDARD,
@@ -43,13 +43,13 @@ public final class BackpackDyeingGameTest {
             pack.set(RemnantDataComponents.ACCENT, new DyedItemColor(0x227777));
             var expected = pack.copy();
             menu.setCarried(pack);
-            menu.clicked(6, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+            menu.clicked(dev.totem.remnant.inventory.BackGear.PACK_SLOT, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
             require(helper, menu.getCarried().isEmpty() && ItemStack.matches(expected,
-                    player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)), "Equip failed " + tier);
-            menu.clicked(6, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+                    player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.BODY)), "Equip failed " + tier);
+            menu.clicked(dev.totem.remnant.inventory.BackGear.PACK_SLOT, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
             require(helper, ItemStack.matches(expected, menu.getCarried()), "Unequip lost components " + tier);
         }
-        require(helper, !menu.getSlot(6).mayPlace(new ItemStack(RemnantItemRegistration.DEATH_BACKPACK)),
+        require(helper, !menu.getSlot(dev.totem.remnant.inventory.BackGear.PACK_SLOT).mayPlace(new ItemStack(RemnantItemRegistration.DEATH_BACKPACK)),
                 "Death backpack must stay out of equipment");
         helper.succeed();
     }

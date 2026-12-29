@@ -12,6 +12,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Owns the death hook so standalone Remnant captures player inventory before vanilla drops. */
 @Mixin(Player.class)
 public abstract class PlayerDeathBackpackMixin {
+    @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
+    private void remnant$migrateWornGear(CallbackInfo ci) {
+        if ((Object)this instanceof ServerPlayer player) dev.totem.remnant.inventory.BackGear.migrate(player);
+    }
+
     @Inject(method = "dropEquipment", at = @At("HEAD"))
     private void totemremnant$captureInventoryBeforeVanillaDeathDrops(ServerLevel level, CallbackInfo ci) {
         Player self = (Player) (Object) this;

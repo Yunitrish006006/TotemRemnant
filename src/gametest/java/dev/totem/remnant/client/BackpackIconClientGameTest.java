@@ -116,10 +116,10 @@ public final class BackpackIconClientGameTest implements FabricClientGameTest {
                 var player = server.getPlayerList().getPlayers().getFirst();
                 var pack = player.getMainHandItem();
                 player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, pack);
+                player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.BODY, pack);
                 player.inventoryMenu.broadcastFullState();
             });
-            context.waitFor(c -> c.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(BACKPACK_ADVANCED));
+            context.waitFor(c -> c.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.BODY).is(BACKPACK_ADVANCED));
             var originalCamera = context.computeOnClient(c -> c.options.getCameraType());
             try {
                 context.runOnClient(c -> {
@@ -136,9 +136,9 @@ public final class BackpackIconClientGameTest implements FabricClientGameTest {
                 context.waitTicks(8);
                 world.getServer().runOnServer(server -> {
                     var player = server.getPlayerList().getPlayers().getFirst();
-                    var chest = net.minecraft.world.entity.EquipmentSlot.CHEST;
-                    var pack = player.getItemBySlot(chest);
-                    player.setItemSlot(chest, ItemStack.EMPTY);
+                    var packSlot = net.minecraft.world.entity.EquipmentSlot.BODY;
+                    var pack = player.getItemBySlot(packSlot);
+                    player.setItemSlot(packSlot, ItemStack.EMPTY);
                     dev.totem.remnant.gametest.PlacedBackpackGameTest.place(player, player.blockPosition().south(3), pack);
                     player.inventoryMenu.broadcastFullState();
                 });

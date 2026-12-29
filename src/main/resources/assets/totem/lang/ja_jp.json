@@ -154,6 +154,6 @@
   "container.totem.automation.refill": "補充",
   "container.totem.automation.feeding": "給餌",
   "container.totem.automation.any": "すべて",
-  "book.totem.remnant.packing.page.1": "装備と設置\n\n胸に装備すると背負えます。スニークしながらブロックに使うと設置。右クリックで開き、素手でスニークして右クリックすると回収。他の人も開けます。\n\n糸と染料でポケットを染め、糸だけで元に戻せます。",
+  "book.totem.remnant.packing.page.1": "装備と設置\n\n人物の右上にバックパック、右下にエリトラを装備できます。スニークしながらブロックに使うと設置。右クリックで開き、素手でスニークして右クリックすると回収。他の人も開けます。\n\n糸と染料でポケットを染め、糸だけで元に戻せます。",
   "book.totem.remnant.packing.page.2": "整理と自動化\n\n名前やIDで検索。Alt＋左クリックで固定、Alt＋右クリックで種類を記憶。もう一度押すと解除。\n\n右の名前で切り替え、個別に一時停止、許可、除外を設定。見本を持って左クリックで登録、右クリックで消去。"
 }

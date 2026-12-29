@@ -3,10 +3,10 @@
   "java": 25,
   "minecraft": "26.4",
   "artifact": "totem-remnant-0.2.33.jar",
-  "sha512": "3491940fa759ee9a67dace9331f28ad85bf418f7bd183aac498d08de64164d5374540a0c07355c26289273a92051425b599f5d34bf5700478146e6a1bfba2d13",
+  "sha512": "debf5785465e300ed6b52bedbf371bb5a498c871297235b9979ef4e54213058eabb3ebd4187151f60c5c5888be7cef8c0d34c0a896c952df9f82ef24f84f6dab",
   "core_version": "0.7.25",
   "core_source_commit": "b752da8effa78be92c6ce1d1cefef0931ad3f4d3",
   "core_artifact_sha512": "698af3bb2e0d8f8638865cda2d70cfdd8efb858920aeab36ddda9605a5852da020259d721341844ea193eaa4ddbf8db884c4f4221234135acbc0977bbd8815c2",
-  "validation_scope": "Java 25, 6 unit tests, assembly, dedicated supply GameTests and production client automation, server ticks, inventory identities, placed, worn and handheld model screenshots. Focused server plus two native clients in an isolated 26.4 Observer compatibility fixture passed for ordinary and death bags on this jar. Exact-head dedicated suite and two-process restart required in CI.",
-  "independent_review": "Independent read-only supply and observer review found no blocking issues. Added real end tick and active use coverage. No release."
+  "validation_scope": "Java 25 and Minecraft 26.4. Seven unit tests, assembly, fifteen focused server GameTests, production client inventory, creative equip/unequip, gear visibility, dye and upgrade models, native read-only Observer input, cursor and lifecycle. Focused 26.4 relay compatibility fixture. CI owns the full server suite and restart pair.",
+  "independent_review": "Independent gear and Observer review. Added equipped matching deposits, corrected creative inventory slot offsets and isolated the creative tab title. No release."
 }

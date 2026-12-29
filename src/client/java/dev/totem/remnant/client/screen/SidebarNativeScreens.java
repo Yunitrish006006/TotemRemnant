@@ -1,5 +1,6 @@
 package dev.totem.remnant.client.screen;
 import net.minecraft.client.gui.screens.inventory.*;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.input.*;
 import net.minecraft.world.entity.player.Inventory;
@@ -28,8 +29,24 @@ final class SidebarNativeScreens {
                 updateScreenPositions();
             }
         }
-        @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
-            remnant$applyRecipeState();super.extractRenderState(g);
+        dev.totem.core.api.v1.client.observer.ObserverRemoteCursor cursor;
+        @Override public void extractCarriedItem(GuiGraphicsExtractor graphics) {
+            if (cursor != null && !menu.getCarried().isEmpty()) {
+                int x = (int) cursor.screenX(0, width) - 8;
+                int y = (int) cursor.screenY(0, height) - 8;
+                graphics.item(menu.getCarried(), x, y);
+                graphics.itemDecorations(font, menu.getCarried(), x, y);
+            }
+        }
+        @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+            remnant$applyRecipeState();
+            super.extractRenderState(graphics);
+            if (cursor != null) {
+                int x = (int) cursor.screenX(0, width);
+                int y = (int) cursor.screenY(0, height);
+                graphics.fill(x - 3, y, x + 4, y + 1, 0xFFFFFFFF);
+                graphics.fill(x, y - 3, x + 1, y + 4, 0xFFFFFFFF);
+            }
         }
         InventoryView(RemotePlayer target, Runnable stop) { super(target); this.target = target; this.stop = stop; }
 

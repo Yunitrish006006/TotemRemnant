@@ -53,7 +53,11 @@ class BackpackIconTest {
                 assertEquals("totem:remnant_accent", mesh.getAsJsonArray("tints").get(2)
                         .getAsJsonObject().get("type").getAsString());
             }
-            var parts = json("models/item/remnant/backpack/pack_" + tier).getAsJsonArray("elements");
+            var model = json("models/item/remnant/backpack/pack_" + tier);
+            if (!tier.equals("death")) {
+                assertEquals("totem:item/remnant/backpack/cloth_leather", model.getAsJsonObject("textures").get("skin").getAsString());
+            }
+            var parts = model.getAsJsonArray("elements");
             assertTrue(parts.size() > 1);
             for (var part : parts) {
                 var from = part.getAsJsonObject().getAsJsonArray("from");
@@ -63,6 +67,31 @@ class BackpackIconTest {
                             && to.get(axis).getAsFloat() <= 16, tier);
                 }
             }
+        }
+    }
+
+    @Test
+    void leatherTrimAndDedicatedSlotArt() throws IOException {
+        var palette = java.util.Set.of(0x321d19, 0xe8b579, 0xc78850, 0x9c5832, 0x743a21,
+                0x552819, 0x3d2016, 0xffe2b4, 0xd7995a, 0x804427);
+        for (String tier : java.util.List.of("basic", "standard", "advanced", "netherite")) {
+            for (int pixel : pixels("item/remnant/backpack/" + tier))
+                if (pixel >>> 24 != 0) assertTrue(palette.contains(pixel & 0xffffff), tier);
+        }
+        var pack = pixels("gui/sprites/container/slot/backpack");
+        var wings = pixels("gui/sprites/container/slot/elytra");
+        assertFalse(Arrays.equals(pack, wings));
+        assertTrue(Arrays.stream(pack).anyMatch(p -> p >>> 24 == 255));
+        assertTrue(Arrays.stream(wings).anyMatch(p -> p >>> 24 == 255));
+    }
+
+    private static int[] pixels(String path) throws IOException {
+        try (var input = BackpackIconTest.class.getResourceAsStream(ASSETS + "textures/" + path + ".png")) {
+            assertNotNull(input, path);
+            var image = ImageIO.read(input);
+            assertEquals(16, image.getWidth());
+            assertEquals(16, image.getHeight());
+            return image.getRGB(0, 0, 16, 16, null, 0, 16);
         }
     }
 

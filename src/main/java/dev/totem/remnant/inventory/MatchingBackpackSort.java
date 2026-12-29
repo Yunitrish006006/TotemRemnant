@@ -39,7 +39,8 @@ public final class MatchingBackpackSort {
             if (slot instanceof BackpackPanelSlot) continue;
             boolean inventory = slot.container == player.getInventory();
             int index = slot.getContainerSlot();
-            if (playerSide ? !inventory || index < 0 || index >= inventorySize : inventory) continue;
+            boolean wornPack = slot instanceof BackGear.GearSlot && slot.getItem().getItem() instanceof TieredBackpackItem;
+            if (playerSide ? !inventory || index < 0 || (index >= inventorySize && !wornPack) : inventory) continue;
             if (!addresses.computeIfAbsent(slot.container, ignored -> new java.util.HashSet<>()).add(index)) return false;
             ItemStack item = slot.getItem();
             if (item.getItem() instanceof TieredBackpackItem) {
@@ -49,7 +50,7 @@ public final class MatchingBackpackSort {
                 loose.add(slot);
             }
         }
-        // Vanilla storage has at most 54 slots, player inventory at most 36.
+        // Vanilla storage has at most 54 slots, player inventory at most 36 loose slots plus a worn pack.
         if (loose.size() > 54 || bags.size() > 54 || loose.isEmpty()) return false;
         List<ItemStack> before = loose.stream().map(slot -> slot.getItem().copy()).toList();
         List<ItemStack> remaining = new ArrayList<>();

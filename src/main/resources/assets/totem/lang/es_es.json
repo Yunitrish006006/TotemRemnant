@@ -154,6 +154,6 @@
   "container.totem.automation.refill": "Surtir",
   "container.totem.automation.feeding": "Comer",
   "container.totem.automation.any": "Admitidos",
-  "book.totem.remnant.packing.page.1": "Equipar y colocar\n\nUsa el hueco del pecho. Agáchate y usa la mochila en un bloque para colocarla. Otros también podrán abrirla. Recógela agachado y con la mano vacía.\n\nHilo y tinte tiñen el bolsillo. Solo hilo quita el tinte.",
+  "book.totem.remnant.packing.page.1": "Equipar y colocar\n\nJunto al personaje, pon la mochila arriba y los élitros abajo. Agáchate y usa la mochila en un bloque para colocarla. Otros también podrán abrirla. Recógela agachado y con la mano vacía.\n\nHilo y tinte tiñen el bolsillo. Solo hilo quita el tinte.",
   "book.totem.remnant.packing.page.2": "Organizar\n\nBusca por nombre o ID. Alt + clic fija un hueco. Alt + clic derecho recuerda el objeto. Repite para borrar.\n\nPulsa el nombre para cambiar de mejora. Pausa o filtra cada una. Clic con muestra para fijar, derecho para borrar."
 }

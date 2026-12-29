@@ -13,6 +13,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 import java.util.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.ItemContainerContents;
+import dev.totem.remnant.inventory.BackpackPanelContainer;
+import dev.totem.remnant.inventory.BackGear;
+import static dev.totem.remnant.client.screen.RemnantBackpackObserverScreenProvider.displayStack;
 
 /** Native vanilla screen reconstruction owned by the module that adds the sidebar. */
 public final class RemnantSidebarObserverScreenProvider implements ObserverScreenProvider, java.util.function.Predicate<Screen> {
@@ -50,6 +55,7 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
     @Override public boolean test(Screen candidate) {
         if (!(candidate instanceof AbstractContainerScreen<?> screen) || variant(screen).isEmpty()
                 || !BackpackPanelMenuAccess.supports(screen.getMenu())) return false;
+        if (screen.getMenu() instanceof InventoryMenu) return true;
         var inventory=((BackpackPanelMenuAccess)screen.getMenu()).totem$getBackpackPanel().playerInventory();
         for (int i=0;i<inventory.getContainerSize();i++)
             if (dev.totem.remnant.inventory.BackpackPanelContainer.isBackpack(inventory.getItem(i))) return true;
@@ -66,14 +72,17 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
         int nativeCount = access.totem$getBackpackPanelSlotStart();
         var slots = new ArrayList<ItemStack>();
         for (int i = 0; i < nativeCount; i++) {
-            var item=menu.getSlot(i).getItem().copy();
-            // The prospective anvil result can contain the private rename draft until taken.
-            if (menu instanceof AnvilMenu && i == AnvilMenu.RESULT_SLOT)
-                item.remove(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
-            slots.add(item);
+            slots.add(displayStack(menu.getSlot(i).getItem()));
         }
-        // Offhand bags are selectable but are absent from most vanilla menus.
-        slots.add(panel.selectedBackpack().copy());
+        // Only send the visible panel, without nested contents, names or private components.
+        var selected = panel.selectedBackpack();
+        var visible = displayStack(selected);
+        if (selected.has(DataComponents.CONTAINER)) {
+            visible.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(
+                    selected.get(DataComponents.CONTAINER).itemCopies().limit(BackpackPanelContainer.MAX_PANEL_SLOTS)
+                            .map(RemnantBackpackObserverScreenProvider::displayStack).toList()));
+        }
+        slots.add(visible);
         var player = panel.playerInventory().player;
         var nativeData = ((SidebarMenuDataAccessor)menu).remnant$dataSlots();
         int[] data = new int[10 + nativeData.size()];
@@ -83,6 +92,7 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
         data[4] = menu instanceof ChestMenu chest ? chest.getRowCount() : 0;
         data[5] = nativeData.size();
         var metadata = new HashMap<String,String>();
+        if (menu instanceof InventoryMenu) metadata.put("gear", "1");
         if (screen instanceof AbstractRecipeBookScreen<?> recipeScreen) {
             var ra = (SidebarAbstractRecipeBookScreenAccessor)recipeScreen;
             var book = ra.remnant$getRecipeBookComponent();
@@ -169,13 +179,19 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
             var menu=screen.getMenu();var access=(BackpackPanelMenuAccess)menu;
             int nativeCount=access.totem$getBackpackPanelSlotStart();
             int[] data=snapshot.data();var slots=snapshot.slots();
+            int transmitted = nativeCount;
+            if (menu instanceof InventoryMenu) {
+                String gear = snapshot.metadata().get("gear");
+                if (gear == null) transmitted = BackGear.PACK_SLOT; // Legacy snapshot without the two extra slots
+                else if (!gear.equals("1")) return;
+            }
             if (data.length < 10 || data[0]<-1 || data[0]>=target.getInventory().getContainerSize()
                     || data[5] != ((SidebarMenuDataAccessor)menu).remnant$dataSlots().size()
-                    || data.length != 10+data[5] || slots.size()!=nativeCount+1
+                    || data.length != 10+data[5] || slots.size()!=transmitted+1
                     || variant.equals("chest") && data[4] != ((ChestMenu)menu).getRowCount()) return;
             if (!SidebarWorkstationState.applyPayload(screen, snapshot)) return;
-            for (int i=0;i<nativeCount;i++) menu.getSlot(i).set(slots.get(i).copy());
-            if(data[0]>=0) target.getInventory().setItem(data[0], slots.get(nativeCount).copy());
+            for (int i=0;i<nativeCount;i++) menu.getSlot(i).set(i < transmitted ? slots.get(i).copy() : ItemStack.EMPTY);
+            if(data[0]>=0) target.getInventory().setItem(data[0], slots.get(transmitted).copy());
             access.totem$selectBackpackSlot(data[0]);access.totem$getBackpackPanel().refreshAfterExternalCommit();
             ((BackpackSidebarLayout)screen).remnant$firstRow(data[1]);
             target.experienceLevel=Math.max(0,data[2]);target.getAbilities().instabuild=data[3]!=0;
@@ -194,7 +210,9 @@ public final class RemnantSidebarObserverScreenProvider implements ObserverScree
         }
         @Override public void applyCursor(ObserverRemoteCursor cursor) {
             clientThread();if(cursor.sequence()<=cursorSequence)return;
-            screen.getMenu().setCarried(cursor.carriedStack());cursorSequence=cursor.sequence();
+            if (screen instanceof SidebarNativeScreens.InventoryView inventory) inventory.cursor = cursor;
+            screen.getMenu().setCarried(displayStack(cursor.carriedStack()));
+            cursorSequence=cursor.sequence();
         }
     }
     static void recipeState(AbstractContainerScreen<?> screen, int[] data, Map<String,String> metadata) {

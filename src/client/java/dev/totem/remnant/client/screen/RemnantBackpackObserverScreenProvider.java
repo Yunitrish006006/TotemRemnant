@@ -61,7 +61,7 @@ public final class RemnantBackpackObserverScreenProvider implements ObserverScre
                 && snapshot.slots().size() == data[0] * 9 + 36 + (death ? 0 : data[1] + 10);
     }
 
-    private static ItemStack displayStack(ItemStack source) {
+    static ItemStack displayStack(ItemStack source) {
         if (source.isEmpty()) return ItemStack.EMPTY;
         // Omit private text, book contents, nested inventory data and custom NBT.
         var result = new ItemStack(source.getItem(), source.getCount());
