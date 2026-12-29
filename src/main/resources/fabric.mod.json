@@ -14,6 +14,7 @@
     ],
     "totem:observer_screen_provider": [
       "dev.totem.remnant.client.screen.RemnantBackpackObserverScreenProvider",
+      "dev.totem.remnant.client.screen.CreativeGearObserver",
       "dev.totem.remnant.client.screen.RemnantSidebarObserverScreenProvider"
     ],
     "totem:container_sort_server_v1": [

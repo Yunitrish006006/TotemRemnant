@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.LinkedHashSet;
 
 import dev.totem.remnant.item.TieredBackpackItem;
+import dev.totem.remnant.inventory.BackGear;
+import net.minecraft.world.entity.EquipmentSlot;
 import dev.totem.remnant.upgrade.BackpackUpgradeData;
 import dev.totem.remnant.upgrade.BackpackUpgradeType;
 
@@ -100,17 +102,34 @@ public final class SoulboundDeathItemRetention {
             return false;
         }
         Inventory inventory = player.getInventory();
-        if (emptySlotCount(inventory) < pending.size()) {
-            TotemRemnant.LOGGER.warn(
-                    "Could not restore {} soulbound items for {}; inventory has insufficient space",
-                    pending.size(),
-                    player.getName().getString()
-            );
-            return false;
+        // Plan the whole restore before changing any slot. Never use armor or gear as overflow.
+        var free = new LinkedHashSet<Integer>();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (inventory.getItem(i).isEmpty()) free.add(i);
         }
-        for (SoulboundDeathItemSavedData.PendingItem retained : pending) {
-            int targetSlot = availableSlot(inventory, retained.preferredSlot());
-            inventory.setItem(targetSlot, retained.stack().copy());
+        int[] targets = new int[pending.size()];
+        for (int i = 0; i < targets.length; i++) {
+            var item = pending.get(i);
+            int preferred = item.preferredSlot();
+            var gear = BackGear.destination(item.stack());
+            if (gear != null && Inventory.EQUIPMENT_SLOT_MAPPING.get(preferred) == EquipmentSlot.CHEST)
+                preferred = gear == BackGear.PACK ? Inventory.SLOT_BODY_ARMOR : Inventory.SLOT_SADDLE;
+            if ((preferred == Inventory.SLOT_BODY_ARMOR || preferred == Inventory.SLOT_SADDLE)
+                    && !BackGear.accepts(player, Inventory.EQUIPMENT_SLOT_MAPPING.get(preferred), item.stack()))
+                preferred = -1;
+            targets[i] = free.remove(preferred) ? preferred : -1;
+        }
+        for (int i = 0; i < targets.length; i++) {
+            if (targets[i] >= 0) continue;
+            if (free.isEmpty() || free.getFirst() >= Inventory.INVENTORY_SIZE) {
+                TotemRemnant.LOGGER.warn("Insufficient space for {} soulbound items", pending.size());
+                return false;
+            }
+            targets[i] = free.removeFirst();
+        }
+        for (int i = 0; i < targets.length; i++) {
+            var retained = pending.get(i);
+            inventory.setItem(targets[i], retained.stack().copy());
             player.sendSystemMessage(Component.translatable(
                     "message.totem.remnant.soulbound_restored",
                     retained.stack().getHoverName()
@@ -157,28 +176,6 @@ public final class SoulboundDeathItemRetention {
 
     private static boolean vanishesOnDeath(ItemStack stack) {
         return EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP);
-    }
-
-    private static int availableSlot(Inventory inventory, int preferredSlot) {
-        if (preferredSlot >= 0
-                && preferredSlot < inventory.getContainerSize()
-                && inventory.getItem(preferredSlot).isEmpty()) {
-            return preferredSlot;
-        }
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            if (inventory.getItem(slot).isEmpty()) {
-                return slot;
-            }
-        }
-        return -1;
-    }
-
-    private static int emptySlotCount(Inventory inventory) {
-        int count = 0;
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            if (inventory.getItem(slot).isEmpty()) count++;
-        }
-        return count;
     }
 
     private static SoulboundDeathItemSavedData data(MinecraftServer server) {

@@ -51,6 +51,7 @@ public final class BackpackItemInteraction {
 
     /** Backpack on cursor, another stack/empty slot underneath. */
     public static boolean onOther(ItemStack bag, Slot slot, ClickAction action, Player player) {
+        if (slot instanceof BackGear.GearSlot) return false;
         ItemStack other = slot.getItem();
         boolean deposit = action == ClickAction.PRIMARY && !other.isEmpty();
         boolean withdraw = action == ClickAction.SECONDARY && other.isEmpty();
@@ -74,6 +75,7 @@ public final class BackpackItemInteraction {
     public static boolean onMe(ItemStack bag, ItemStack carried, Slot slot, ClickAction action,
                                Player player, SlotAccess cursor) {
         if (!player.isAlive() || player.isSpectator()) return true;
+        if (slot instanceof BackGear.GearSlot && slot.mayPlace(carried)) return false;
         if (action == ClickAction.PRIMARY && carried.isEmpty()) {
             select(bag, -1);
             return false; // Native pickup of the entire backpack.

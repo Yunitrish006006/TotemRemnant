@@ -1,6 +1,8 @@
 package dev.totem.remnant.gametest;
 
 import dev.totem.remnant.death.DeathBackpackNodeBinding;
+import dev.totem.remnant.inventory.BackGear;
+import net.minecraft.world.entity.EquipmentSlot;
 import dev.totem.remnant.death.SoulboundDeathItemRestartProbeAccess;
 import dev.totem.remnant.registry.RemnantItemRegistration;
 import net.fabricmc.api.ModInitializer;
@@ -65,7 +67,7 @@ public final class RemnantRestartProbe implements ModInitializer {
             backpack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIAMOND, 11))));
             DeathBackpackNodeBinding.write(backpack, NODE_ID);
             chest(level).setItem(0, backpack);
-            seedActions(server, level);
+            checkPlayer(server, level, false);
             SoulboundDeathItemRestartProbeAccess.seed(server, SOULBOUND_PLAYER_ID);
             return;
         }
@@ -78,6 +80,7 @@ public final class RemnantRestartProbe implements ModInitializer {
             require(NODE_ID.equals(DeathBackpackNodeBinding.read(backpack)),
                     "Restart did not preserve Remnant death backpack node binding");
             verifyActions(level);
+            checkPlayer(server, level, true);
             SoulboundDeathItemRestartProbeAccess.verifyAndRemove(server, SOULBOUND_PLAYER_ID);
             for (int i = 0; i <= 4; i++) chest(level).setItem(i, ItemStack.EMPTY);
             level.setChunkForced(CHUNK_X, CHUNK_Z, false);
@@ -86,16 +89,32 @@ public final class RemnantRestartProbe implements ModInitializer {
         throw new IllegalArgumentException("Unknown Remnant restart probe phase: " + phase);
     }
 
-    private static void seedActions(MinecraftServer server, ServerLevel level) {
+    private static void checkPlayer(MinecraftServer server, ServerLevel level, boolean verify) {
         var profile = new com.mojang.authlib.GameProfile(UUID.fromString("df6d381c-9651-41b8-8549-33c069f357eb"), "RestartProbe");
         var player = new net.minecraft.server.level.ServerPlayer(server, level, profile,
                 net.minecraft.server.level.ClientInformation.createDefault());
+        if (verify) {
+            // PrepareSpawnTask.Ready loads the saved entity before calling placeNewPlayer in 26.4.
+            var saved = server.getPlayerList().loadPlayerData(new net.minecraft.server.players.NameAndId(profile))
+                    .orElseThrow(() -> new IllegalStateException("Restart player save missing"));
+            player.load(net.minecraft.world.level.storage.TagValueInput.create(
+                    net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        }
         var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
         var channel = new io.netty.channel.embedded.EmbeddedChannel(connection);
         server.getPlayerList().placeNewPlayer(connection, player,
                 net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
         player.setPos(POS.getX() + 0.5, POS.getY(), POS.getZ() + 0.5);
         try {
+            var wings = new ItemStack(Items.ELYTRA);
+            wings.setDamageValue(27);
+            if (verify) {
+                require(player.getItemBySlot(EquipmentSlot.CHEST).is(Items.DIAMOND_CHESTPLATE)
+                        && ItemStack.matches(player.getItemBySlot(BackGear.PACK), PlacedBackpackGameTest.sample())
+                        && ItemStack.matches(player.getItemBySlot(BackGear.WINGS), wings),
+                        "Restart did not preserve all three equipped stacks");
+                return;
+            }
             ItemStack ordinary = new ItemStack(RemnantItemRegistration.BACKPACK_BASIC);
             ordinary.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.IRON_INGOT, 8))));
             chest(level).setItem(1, ordinary); chest(level).setItem(2, new ItemStack(Items.IRON_INGOT));
@@ -135,6 +154,9 @@ public final class RemnantRestartProbe implements ModInitializer {
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             PlacedBackpackGameTest.place(player, POS.east(2), PlacedBackpackGameTest.sample());
             verifyActions(level);
+            player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+            player.setItemSlot(BackGear.PACK, PlacedBackpackGameTest.sample());
+            player.setItemSlot(BackGear.WINGS, wings);
         } finally {
             player.containerMenu = player.inventoryMenu;
             server.getPlayerList().remove(player);

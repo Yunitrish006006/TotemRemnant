@@ -32,8 +32,8 @@ public final class BackpackActionsGameTest {
             require(menu.clickMenuButton(p, BackpackMenu.EQUIP_BUTTON_ID), "Equip request rejected");
             require(p.getItemBySlot(EquipmentSlot.HEAD) == existing, "Existing helmet replaced");
             require(ItemStack.matches(p.getItemBySlot(EquipmentSlot.FEET), boots), "Boot data changed");
-            require(p.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA), "Stable candidate order failed");
-            require(ItemStack.matches(storage.getItem(0), helmet) && storage.getItem(3).is(Items.DIAMOND_CHESTPLATE)
+            require(p.getItemBySlot(BackGear.WINGS).is(Items.ELYTRA) && p.getItemBySlot(EquipmentSlot.CHEST).is(Items.DIAMOND_CHESTPLATE), "Separate wing and armor recovery failed");
+            require(ItemStack.matches(storage.getItem(0), helmet) && storage.getItem(3).isEmpty()
                     && storage.getItem(4).getCount() == 64, "Unequipped items lost");
             var persisted = bag.get(DataComponents.CONTAINER);
             require(!menu.clickMenuButton(p, BackpackMenu.EQUIP_BUTTON_ID), "Repeat equipped occupied slots");
@@ -91,6 +91,24 @@ public final class BackpackActionsGameTest {
             require(BackpackActions.sort(p, true), "Panel player sort rejected");
             require(p.getInventory().getItem(12) == bag && access.totem$getBackpackPanel().selectedInventorySlot() == 12,
                     "Selected backpack lost identity/position");
+            h.succeed();
+        } finally { p.discard(); }
+    }
+
+    @GameTest(maxTicks = 20)
+    public void matchingDepositKeepsEquipmentInPlace(GameTestHelper h) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        try {
+            var pack = bag(RemnantItemRegistration.BACKPACK_BASIC, List.of(new ItemStack(Items.APPLE, 2)));
+            var wings = new ItemStack(Items.ELYTRA);
+            p.setItemSlot(BackGear.PACK, pack);
+            p.setItemSlot(BackGear.WINGS, wings);
+            p.getInventory().setItem(12, new ItemStack(Items.APPLE, 3));
+            require(BackpackActions.sort(p, true), "Sort with worn pack rejected");
+            require(p.getItemBySlot(BackGear.PACK) == pack && p.getItemBySlot(BackGear.WINGS) == wings
+                    && pack.get(DataComponents.CONTAINER).itemCopies().findFirst().orElseThrow().getCount() == 5
+                    && p.getInventory().getNonEquipmentItems().stream().noneMatch(i -> i.is(Items.APPLE)),
+                    "Worn pack did not receive exactly three apples");
             h.succeed();
         } finally { p.discard(); }
     }

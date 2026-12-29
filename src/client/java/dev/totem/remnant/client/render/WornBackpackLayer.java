@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 /** Attach the same physical model to the torso so it follows swimming and crouching. */
 public final class WornBackpackLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     public static final RenderStateDataKey<ItemStackRenderState> MODEL = RenderStateDataKey.create();
+    public static final RenderStateDataKey<net.minecraft.world.item.ItemStack> WINGS = RenderStateDataKey.create();
 
     private WornBackpackLayer(AvatarRenderer<?> renderer) { super(renderer); }
 
@@ -30,7 +31,7 @@ public final class WornBackpackLayer extends RenderLayer<AvatarRenderState, Play
         if (pack == null || state.isInvisible || state.isSpectator) return;
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);
-        pose.translate(0, 0.375f, 0.37f);
+        pose.translate(0, 0.375f, ((FabricRenderState) state).getData(WINGS) == null ? 0.40f : 0.51f);
         pose.scale(-0.74f, -0.74f, 0.74f);
         pack.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
         pose.popPose();

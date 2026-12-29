@@ -154,6 +154,6 @@
   "container.totem.automation.refill": "Refill",
   "container.totem.automation.feeding": "Feed",
   "container.totem.automation.any": "Any eligible",
-  "book.totem.remnant.packing.page.1": "Wear and place\n\nEquip a pack in your chest slot. Sneak and use it on a block to place it. Others can open it too. Sneak and use an empty hand to retrieve it.\n\nCraft with string and dye to tint the pocket. String alone resets it.",
+  "book.totem.remnant.packing.page.1": "Wear and place\n\nBeside your character, put your pack above your elytra. Sneak and use it on a block to place it. Others can open it too. Sneak and use an empty hand to retrieve it.\n\nCraft with string and dye to tint the pocket. String alone resets it.",
   "book.totem.remnant.packing.page.2": "Organize\n\nSearch by name or ID. Alt + left click pins a slot. Alt + right click remembers an item. Repeat to clear.\n\nClick the upgrade name to switch. Pause, allow or deny items per upgrade. Click with a sample to set it. Right click to clear."
 }

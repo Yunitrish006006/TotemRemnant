@@ -25,7 +25,7 @@ import static dev.totem.remnant.registry.RemnantItemRegistration.*;
 
 public final class BackpackSupplyGameTest {
     // makeMockServerPlayerInLevel always returns CREATIVE from gameMode(), even after setGameMode.
-    private static void connected(GameTestHelper helper, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> test) {
+    static void connected(GameTestHelper helper, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> test) {
         var level = helper.getLevel();
         var server = level.getServer();
         var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "SupplyTest");
@@ -94,7 +94,7 @@ public final class BackpackSupplyGameTest {
             var second = pack(new ItemStack(Items.COOKED_BEEF, 2));
             rule(first, Channel.FEEDING, true, Mode.DENY, Items.APPLE);
             player.getInventory().setItem(1, first);
-            player.setItemSlot(EquipmentSlot.CHEST, second);
+            player.setItemSlot(EquipmentSlot.BODY, second);
             player.getFoodData().setFoodLevel(19);
             BackpackSupply.supply(player);
             helper.assertTrue(player.getFoodData().getFoodLevel() == 19, "Ate while full");

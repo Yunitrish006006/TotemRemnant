@@ -24,7 +24,8 @@ public final class BackpackActions {
                 || index < 0 || index >= menu.slots.size()) return false;
         Slot slot = menu.getSlot(index);
         boolean inventory = slot.container == player.getInventory()
-                && (slot.getContainerSlot() >= 0 && slot.getContainerSlot() < 36 || slot.getContainerSlot() == 40);
+                && (slot.getContainerSlot() >= 0 && slot.getContainerSlot() < 36 || slot.getContainerSlot() == 40
+                || slot instanceof BackGear.GearSlot);
         boolean storage = slot instanceof BackpackPanelSlot
                 || menu instanceof BackpackMenu b && index < b.storageSlotCount();
         boolean chest = MatchingBackpackSort.isVanillaChest(menu) && index < ((net.minecraft.world.inventory.ChestMenu) menu).getRowCount() * 9;
@@ -193,12 +194,17 @@ public final class BackpackActions {
         for (int i = 0; i < after.size(); i++) {
             ItemStack item = after.get(i);
             var equippable = item.get(DataComponents.EQUIPPABLE);
-            if (item.isEmpty() || equippable == null) continue;
-            EquipmentSlot slot = equippable.slot();
-            if (slot != EquipmentSlot.HEAD && slot != EquipmentSlot.CHEST
-                    && slot != EquipmentSlot.LEGS && slot != EquipmentSlot.FEET) continue;
+            if (item.isEmpty()) continue;
+            EquipmentSlot slot = BackGear.destination(item);
+            if (slot == null) {
+                if (equippable == null) continue;
+                slot = equippable.slot();
+                if (slot != EquipmentSlot.HEAD && slot != EquipmentSlot.CHEST
+                        && slot != EquipmentSlot.LEGS && slot != EquipmentSlot.FEET) continue;
+                if (!player.isEquippableInSlot(item, slot)) continue;
+            } else if (!BackGear.accepts(player, slot, item)) continue;
             if (!equipment.containsKey(slot) && player.getItemBySlot(slot).isEmpty()
-                    && player.isEquippableInSlot(item, slot) && menu.getSlot(i).mayPickup(player)) {
+                    && menu.getSlot(i).mayPickup(player)) {
                 equipment.put(slot, item.copyWithCount(1));
                 item.shrink(1);
             }
