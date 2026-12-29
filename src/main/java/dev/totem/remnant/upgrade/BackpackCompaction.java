@@ -1,6 +1,7 @@
 package dev.totem.remnant.upgrade;
 
 import dev.totem.remnant.inventory.PortableContainerPolicy;
+import dev.totem.remnant.inventory.BackpackLayout;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
@@ -45,18 +46,18 @@ public final class BackpackCompaction {
         if (stored.size() > capacity) return false;
         NonNullList<ItemStack> contents = NonNullList.withSize(capacity, ItemStack.EMPTY);
         stored.copyInto(contents);
+        var layout = BackpackLayout.read(backpack);
         boolean changed = false;
         for (Compression compression : COMPRESSIONS) {
             if (!filter.allows(compression.input())) continue;
-            int batches = count(contents, compression.input()) / 9;
+            int batches = count(contents, compression.input(), layout) / 9;
             if (batches == 0) continue;
             ItemStack result = recipeResult(level, compression);
             if (result.isEmpty()) continue;
             for (int batch = 0; batch < batches; batch++) {
                 NonNullList<ItemStack> compacted = copy(contents);
-                remove(compacted, compression.input(), 9);
-                if (!canInsert(compacted, result)) break;
-                insert(compacted, result.copy());
+                remove(compacted, compression.input(), 9, layout);
+                if (!layout.insert(compacted, capacity, result.copy())) break;
                 contents = compacted;
                 changed = true;
             }
@@ -99,46 +100,22 @@ public final class BackpackCompaction {
                 .orElse(ItemStack.EMPTY);
     }
 
-    private static int count(List<ItemStack> contents, Item item) {
-        return contents.stream().filter(stack -> plain(stack, item)).mapToInt(ItemStack::getCount).sum();
+    private static int count(List<ItemStack> contents, Item item, BackpackLayout layout) {
+        int count = 0;
+        for (int i = 0; i < contents.size(); i++)
+            if (!layout.locked(i) && plain(contents.get(i), item)) count += contents.get(i).getCount();
+        return count;
     }
 
-    private static void remove(List<ItemStack> contents, Item item, int amount) {
+    private static void remove(List<ItemStack> contents, Item item, int amount, BackpackLayout layout) {
         int remaining = amount;
         for (int index = 0; index < contents.size() && remaining > 0; index++) {
             ItemStack stack = contents.get(index);
-            if (!plain(stack, item)) continue;
+            if (layout.locked(index) || !plain(stack, item)) continue;
             int removed = Math.min(remaining, stack.getCount());
             stack.shrink(removed);
             remaining -= removed;
             if (stack.isEmpty()) contents.set(index, ItemStack.EMPTY);
-        }
-    }
-
-    private static boolean canInsert(List<ItemStack> contents, ItemStack incoming) {
-        int room = 0;
-        for (ItemStack stack : contents) {
-            if (stack.isEmpty()) room += incoming.getMaxStackSize();
-            else if (ItemStack.isSameItemSameComponents(stack, incoming)) room += stack.getMaxStackSize() - stack.getCount();
-            if (room >= incoming.getCount()) return true;
-        }
-        return false;
-    }
-
-    private static void insert(List<ItemStack> contents, ItemStack incoming) {
-        for (ItemStack stack : contents) {
-            if (!ItemStack.isSameItemSameComponents(stack, incoming)) continue;
-            int moved = Math.min(incoming.getCount(), stack.getMaxStackSize() - stack.getCount());
-            stack.grow(moved);
-            incoming.shrink(moved);
-            if (incoming.isEmpty()) return;
-        }
-        for (int index = 0; index < contents.size(); index++) {
-            if (!contents.get(index).isEmpty()) continue;
-            int moved = Math.min(incoming.getCount(), incoming.getMaxStackSize());
-            contents.set(index, incoming.copyWithCount(moved));
-            incoming.shrink(moved);
-            if (incoming.isEmpty()) return;
         }
     }
 

@@ -6,6 +6,7 @@ import dev.totem.core.api.v1.client.observer.ObserverScreenHandle;
 import dev.totem.core.api.v1.client.observer.ObserverScreenProvider;
 import dev.totem.core.api.v1.client.observer.ObserverScreenSnapshot;
 import dev.totem.remnant.inventory.BackpackMenu;
+import dev.totem.remnant.inventory.BackpackLayout;
 import dev.totem.remnant.inventory.AutomationControls;
 import dev.totem.remnant.upgrade.AutomationFilter.Channel;
 import net.minecraft.network.chat.Component;
@@ -24,8 +25,11 @@ import java.util.Map;
 /** Remnant-owned factory for the production backpack Screen. */
 public final class RemnantBackpackObserverScreenProvider implements ObserverScreenProvider {
     // Keep the protocol-1 rows/upgrade prefix for existing Observer installations.
-    private static final int VIEW_VERSION = 1;
+    private static final int VIEW_VERSION = 2;
     private static final int HEADER = 5;
+    private static final int LAYOUT = HEADER + AutomationControls.DATA_SIZE;
+    private static final int MATCHES = LAYOUT + BackpackLayout.LIMIT;
+    private static final int SIZE = MATCHES + 4;
 
     private static void clientThread() {
         if (!Minecraft.getInstance().isSameThread()) throw new IllegalStateException("Backpack Observer requires client thread");
@@ -34,9 +38,18 @@ public final class RemnantBackpackObserverScreenProvider implements ObserverScre
     private boolean valid(ObserverScreenSnapshot snapshot) {
         if (!supports(snapshot)) return false;
         int[] data = snapshot.data();
-        if (data.length != 2 && (data.length != HEADER + AutomationControls.DATA_SIZE
-                || data[2] != VIEW_VERSION || data[3] < 0 || data[3] >= Channel.values().length
-                || data[4] < 0 || data[4] > Math.max(0, data[0] - 6))) return false;
+        if (data.length != 2) {
+            if (data.length == LAYOUT && data[2] == 1) {
+                // Existing senders have no search or layout fields.
+            } else if (data.length == SIZE && data[2] == VIEW_VERSION) {
+                if (data[MATCHES] != 0 && data[MATCHES] != 1) return false;
+                for (int i = LAYOUT; i < MATCHES; i++)
+                    if (data[i] < BackpackLayout.LOCKED || data[i] >= net.minecraft.core.registries.BuiltInRegistries.ITEM.size())
+                        return false;
+            } else return false;
+            if (data[3] < 0 || data[3] >= Channel.values().length || data[4] < 0
+                    || data[4] > Math.max(0, data[0] - 6)) return false;
+        }
         boolean death = snapshot.variant().equals("death");
         return data[0] >= 1 && data[0] <= 12 && (death ? data[1] == 0 : data[1] >= 1 && data[1] <= 4)
                 && snapshot.slots().size() == data[0] * 9 + 36 + (death ? 0 : data[1] + 10);
@@ -65,13 +78,15 @@ public final class RemnantBackpackObserverScreenProvider implements ObserverScre
         clientThread();
         if (!(candidate instanceof BackpackScreen screen) || screen.totem$isObserverReadOnly()) return Optional.empty();
         BackpackMenu menu = screen.getMenu();
-        int[] data = new int[HEADER + AutomationControls.DATA_SIZE];
+        int[] data = new int[SIZE];
         data[0] = menu.getRowCount();
         data[1] = menu.upgradeSlotCount();
         data[2] = VIEW_VERSION;
         data[3] = screen.selectedChannel().ordinal();
         data[4] = screen.firstVisibleRow();
         for (int i = 0; i < AutomationControls.DATA_SIZE; i++) data[i + HEADER] = menu.automation().get(i);
+        for (int i = 0; i < BackpackLayout.LIMIT; i++) data[LAYOUT + i] = menu.layout().rule(i);
+        System.arraycopy(screen.searchMatches(), 0, data, MATCHES, 4);
         String title = menu.isDeathBackpack() ? "container.totem.death_backpack" : "container.totem.backpack." +
                 switch (data[1]) {
                     case 2 -> "standard";
@@ -123,6 +138,9 @@ public final class RemnantBackpackObserverScreenProvider implements ObserverScre
             int[] data = snapshot.data();
             for (int i = 0; i < AutomationControls.DATA_SIZE; i++)
                 menu.automation().set(i, data.length == 2 ? 0 : data[HEADER + i]);
+            for (int i = 0; i < BackpackLayout.LIMIT; i++)
+                menu.layout().setRule(i, data.length == SIZE ? data[LAYOUT + i] : 0);
+            screen.applyMatches(data.length == SIZE ? java.util.Arrays.copyOfRange(data, MATCHES, SIZE) : new int[4]);
             screen.applyObserverView(data.length == 2 ? Channel.PICKUP : Channel.values()[data[3]],
                     data.length == 2 ? 0 : data[4]);
             sequence = snapshot.sequence();

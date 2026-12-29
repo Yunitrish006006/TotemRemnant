@@ -21,6 +21,10 @@ class AutomationControlsTest {
             }
         }
         assertTrue(ids.stream().allMatch(id -> id > 0 && id <= 127));
-        assertTrue(AutomationControls.DATA_SIZE + 5 <= 128);
+        for (int slot = 0; slot < BackpackLayout.LIMIT; slot++) {
+            assertTrue(ids.add(BackpackLayout.PIN + slot));
+            assertTrue(ids.add(BackpackLayout.REMEMBER + slot));
+        }
+        assertTrue(AutomationControls.DATA_SIZE + 5 + BackpackLayout.LIMIT + 4 <= 128);
     }
 }

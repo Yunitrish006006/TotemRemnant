@@ -139,5 +139,9 @@
   "container.totem.automation.all": "全部金屬",
   "container.totem.automation.allow": "只允許清單",
   "container.totem.automation.deny": "排除清單",
-  "container.totem.automation.help": "持物左鍵設定種類，右鍵清除。物品不會消耗。"
+  "container.totem.automation.help": "持物左鍵設定種類，右鍵清除。物品不會消耗。",
+  "container.totem.layout.search": "搜尋",
+  "container.totem.layout.help": "搜尋名稱或物品 ID。Alt＋左鍵固定格位，Alt＋右鍵記憶物品。再按一次取消。",
+  "container.totem.layout.pin": "固定格・Alt＋左鍵取消",
+  "container.totem.layout.memory": "記憶 %1$s・Alt＋右鍵取消"
 }

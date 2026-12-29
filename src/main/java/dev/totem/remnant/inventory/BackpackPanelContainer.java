@@ -196,7 +196,7 @@ public final class BackpackPanelContainer implements Container {
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
         refresh();
-        if (!isSlotActive(slot) || stack == selectedBackpack) {
+        if (!isSlotActive(slot) || stack == selectedBackpack || !BackpackLayout.read(selectedBackpack).accepts(slot, stack)) {
             return false;
         }
         return owner.level() instanceof ServerLevel serverLevel

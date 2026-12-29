@@ -139,5 +139,9 @@
   "container.totem.automation.all": "全ての金属",
   "container.totem.automation.allow": "許可リスト",
   "container.totem.automation.deny": "除外リスト",
-  "container.totem.automation.help": "アイテムを持ってクリックで登録、右クリックで解除。アイテムは消費されません。"
+  "container.totem.automation.help": "アイテムを持ってクリックで登録、右クリックで解除。アイテムは消費されません。",
+  "container.totem.layout.search": "検索",
+  "container.totem.layout.help": "名前か ID で検索。Alt＋左クリックで固定、Alt＋右クリックで記憶。再度押すと解除。",
+  "container.totem.layout.pin": "固定・Alt＋左クリックで解除",
+  "container.totem.layout.memory": "%1$s・Alt＋右クリックで解除"
 }
