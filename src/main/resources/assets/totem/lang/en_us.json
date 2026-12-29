@@ -129,5 +129,15 @@
   "tooltip.totem.backpack.page": "Page %1$s / %2$s",
   "tooltip.totem.backpack.preview_controls": "Scroll to select · Middle-click to sort",
   "tooltip.totem.backpack.fireproof": "Netherite already resists fire",
-  "tooltip.totem.backpack.overlap": "Cannot be combined with %1$s"
+  "tooltip.totem.backpack.overlap": "Cannot be combined with %1$s",
+  "container.totem.automation.pickup": "Pickup",
+  "container.totem.automation.compaction": "Compact",
+  "container.totem.automation.next": "Switch between pickup and compaction",
+  "container.totem.automation.on": "On",
+  "container.totem.automation.off": "Off",
+  "container.totem.automation.matching": "Matching",
+  "container.totem.automation.all": "All metals",
+  "container.totem.automation.allow": "Allow list",
+  "container.totem.automation.deny": "Deny list",
+  "container.totem.automation.help": "Click with an item to set its type. Right-click to clear. No items are consumed."
 }

@@ -3,10 +3,10 @@
   "java": 25,
   "minecraft": "26.4",
   "artifact": "totem-remnant-0.2.33.jar",
-  "sha512": "15c80b15ce7deb2f2549cdc42ce4f783b6a9c992236ed29053be291b3d9acd9e0a031cd4cb1443b90d9a97114645105b07efaf0f278efe5ad8d3bf7abb310ad9",
+  "sha512": "626892c12f404ca19f0f9eff45df0d86e04b089baa58914ae7459caf29f15310873cf7c24e5c63aef164b6c82d503c1afe2ac69bb36df9a8837851a3fff58e76",
   "core_version": "0.7.25",
   "core_source_commit": "b752da8effa78be92c6ce1d1cefef0931ad3f4d3",
   "core_artifact_sha512": "698af3bb2e0d8f8638865cda2d70cfdd8efb858920aeab36ddda9605a5852da020259d721341844ea193eaa4ddbf8db884c4f4221234135acbc0977bbd8815c2",
-  "validation_scope": "Minecraft 26.4 on Java 25. Local unit tests, assembly and all 95 server GameTests passed. Includes in-place upgrade swaps, overlapping protection, legacy recovery and item icon uniqueness. Production bundle preview checked in English and Traditional Chinese. Exact-source CI and restart probes required.",
-  "independent_review": "Independent review covered the tooltip and protection changes. Follow-up review found no blocker after correcting slot addressing, clarifying all four translations and exercising real menu clicks."
+  "validation_scope": "Java 25, Minecraft 26.4. Unit tests, assembly, 96 server GameTests including open-view pickup, and the production client controls and provider test passed. Dedicated Observer validation uses a focused 26.4 test harness. Exact-commit CI covers restart persistence and artifact verification.",
+  "independent_review": "Independent review found a stale inventory view after automatic pickup. Follow-up review cleared the shared refresh logic, open-menu regression, button handling and semantic Observer changes."
 }

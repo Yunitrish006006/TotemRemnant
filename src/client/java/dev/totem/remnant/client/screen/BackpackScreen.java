@@ -1,6 +1,12 @@
 package dev.totem.remnant.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.totem.remnant.inventory.BackpackMenu;
+import dev.totem.remnant.inventory.AutomationControls;
+import dev.totem.remnant.upgrade.AutomationFilter;
+import dev.totem.remnant.upgrade.AutomationFilter.Channel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import dev.totem.core.api.v1.client.observer.ObserverReadOnlyScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -41,8 +47,38 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
     private int firstVisibleRow;
     private Button enderAccessButton;
     private Button equipButton;
+    private Button channelButton, powerButton, modeButton;
+    private Channel selectedChannel = Channel.PICKUP;
+    private static final int FILTER_HEIGHT = 66;
     private final boolean observerReadOnly;
     private final Runnable observerStop;
+    private boolean stopped;
+    private dev.totem.core.api.v1.client.observer.ObserverRemoteCursor remoteCursor;
+
+    void setRemoteCursor(dev.totem.core.api.v1.client.observer.ObserverRemoteCursor cursor) {
+        if (observerReadOnly) remoteCursor = cursor;
+    }
+
+    @Override public void extractCarriedItem(GuiGraphicsExtractor graphics) {
+        if (!observerReadOnly) {
+            super.extractCarriedItem(graphics);
+        } else if (remoteCursor != null && !menu.getCarried().isEmpty()) {
+            int x = (int) remoteCursor.screenX(0, width) - 8;
+            int y = (int) remoteCursor.screenY(0, height) - 8;
+            graphics.item(menu.getCarried(), x, y);
+            graphics.itemDecorations(font, menu.getCarried(), x, y);
+        }
+    }
+
+    @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        if (remoteCursor != null) {
+            int x = (int) remoteCursor.screenX(0, width);
+            int y = (int) remoteCursor.screenY(0, height);
+            graphics.fill(x - 3, y, x + 4, y + 1, 0xFFFFFFFF);
+            graphics.fill(x, y - 3, x + 1, y + 4, 0xFFFFFFFF);
+        }
+    }
 
     public BackpackScreen(BackpackMenu menu, Inventory inventory, Component title) {
         this(menu, inventory, title, false, () -> { });
@@ -67,7 +103,7 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
                 + BackpackMenu.CRAFTING_PANEL_WIDTH - imageWidth) / 2;
         updateSlotWidgets();
         enderAccessButton = Button.builder(Component.literal("◈"), ignored -> {
-                    if (minecraft != null && minecraft.gameMode != null) {
+                    if (!observerReadOnly && minecraft != null && minecraft.gameMode != null) {
                         minecraft.gameMode.handleInventoryButtonClick(
                                 menu.containerId, BackpackMenu.ENDER_ACCESS_BUTTON_ID);
                     }
@@ -79,6 +115,19 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
         enderAccessButton.setVisible(backpackMenu.hasUpgrade(BackpackUpgradeType.ENDER_ACCESS));
         enderAccessButton.active = !observerReadOnly;
         addRenderableWidget(enderAccessButton);
+        if (!backpackMenu.isDeathBackpack()) {
+            int x = leftPos + BackpackMenu.UPGRADE_PANEL_X + 6;
+            channelButton = addRenderableWidget(Button.builder(Component.empty(), button -> {
+                if (observerReadOnly) return;
+                selectedChannel = otherChannel();
+                refreshControls();
+            }).bounds(x, 0, 60, 16).build());
+            powerButton = addRenderableWidget(Button.builder(Component.empty(), button -> sendControl(AutomationControls.TOGGLE))
+                    .bounds(x + 61, 0, 29, 16).build());
+            modeButton = addRenderableWidget(Button.builder(Component.empty(), button -> sendControl(AutomationControls.CYCLE))
+                    .bounds(x, 0, 90, 16).tooltip(Tooltip.create(automationText("help"))).build());
+            refreshControls();
+        }
         if (backpackMenu.isDeathBackpack()) {
             equipButton = Button.builder(Component.translatable("container.totem.death_backpack.equip"), ignored -> {
                 if (!observerReadOnly && minecraft != null && minecraft.gameMode != null)
@@ -93,10 +142,72 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
     @Override
     protected void containerTick() {
         super.containerTick();
+        refreshControls();
         if (enderAccessButton != null) {
             enderAccessButton.setVisible(backpackMenu.hasUpgrade(
                     BackpackUpgradeType.ENDER_ACCESS));
         }
+    }
+
+    private static Component automationText(String key) {
+        return Component.translatable("container.totem.automation." + key);
+    }
+
+    private int controlsTop() {
+        return topPos + (menu.isCraftingEnabled() ? 120 : 41);
+    }
+
+    private Channel otherChannel() {
+        return selectedChannel == Channel.PICKUP ? Channel.COMPACTION : Channel.PICKUP;
+    }
+
+    public Channel selectedChannel() {
+        if (!menu.hasUpgrade(selectedChannel.module) && menu.hasUpgrade(otherChannel().module))
+            selectedChannel = otherChannel();
+        return selectedChannel;
+    }
+
+    private boolean showControls() {
+        return !menu.isDeathBackpack() && menu.hasUpgrade(selectedChannel().module);
+    }
+
+    private void sendControl(int action) {
+        if (!observerReadOnly && showControls() && minecraft.gameMode != null)
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, AutomationControls.button(selectedChannel, action));
+    }
+
+    private void refreshControls() {
+        if (channelButton == null) return;
+        boolean visible = showControls();
+        channelButton.setVisible(visible);
+        powerButton.setVisible(visible);
+        modeButton.setVisible(visible);
+        if (!visible) return;
+        var filter = menu.automation().filter(selectedChannel);
+        boolean both = menu.hasUpgrade(otherChannel().module);
+        var label = automationText(selectedChannel == Channel.PICKUP ? "pickup" : "compaction");
+        channelButton.setMessage(both ? label.copy().append(" >") : label);
+        channelButton.setTooltip(both ? Tooltip.create(automationText("next")) : null);
+        channelButton.active = both && !observerReadOnly;
+        powerButton.active = modeButton.active = !observerReadOnly;
+        powerButton.setMessage(automationText(filter.enabled() ? "on" : "off"));
+        modeButton.setMessage(automationText(switch (filter.mode()) {
+            case DEFAULT -> selectedChannel == Channel.PICKUP ? "matching" : "all";
+            case ALLOW -> "allow";
+            case DENY -> "deny";
+        }));
+        channelButton.setY(controlsTop() + 5);
+        powerButton.setY(controlsTop() + 5);
+        modeButton.setY(controlsTop() + 23);
+    }
+
+    void applyObserverView(Channel channel, int row) {
+        if (!observerReadOnly) return;
+        selectedChannel = channel;
+        firstVisibleRow = Math.clamp(row, 0, maxScrollRows());
+        applyScrollLayout();
+        if (channelButton != null) updateSlotWidgets();
+        refreshControls();
     }
 
     public Button equipButton() { return equipButton; }
@@ -121,6 +232,8 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
                 BackpackMenu.UPGRADE_PANEL_WIDTH, UPGRADE_PANEL_HEIGHT)) {
             return false;
         }
+        if (showControls() && insidePanel(mouseX, mouseY, left + BackpackMenu.UPGRADE_PANEL_X,
+                controlsTop(), BackpackMenu.UPGRADE_PANEL_WIDTH, FILTER_HEIGHT)) return false;
         return !backpackMenu.isCraftingEnabled()
                 || !insidePanel(mouseX, mouseY,
                 left + BackpackMenu.CRAFTING_PANEL_X,
@@ -148,7 +261,15 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        return observerReadOnly || super.mouseClicked(event, doubled);
+        if (observerReadOnly) return true;
+        int x = leftPos + BackpackMenu.UPGRADE_PANEL_X + 6;
+        if (showControls() && insidePanel(event.x(), event.y(), x, controlsTop() + 42, 90, 18)) {
+            int slot = (int) (event.x() - x) / 18;
+            if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) sendControl(AutomationControls.CLEAR + slot);
+            else if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !menu.getCarried().isEmpty()) sendControl(AutomationControls.SET + slot);
+            return true;
+        }
+        return super.mouseClicked(event, doubled);
     }
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
@@ -174,8 +295,19 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
     }
 
     @Override public void onClose() {
-        if (observerReadOnly) observerStop.run();
-        else super.onClose();
+        if (!observerReadOnly) super.onClose();
+        else if (!stopped) {
+            stopped = true;
+            observerStop.run();
+        }
+    }
+
+    @Override public boolean keyReleased(KeyEvent event) {
+        return observerReadOnly || super.keyReleased(event);
+    }
+
+    @Override public void removed() {
+        if (!observerReadOnly) super.removed();
     }
 
     @Override public boolean totem$isObserverReadOnly() { return observerReadOnly; }
@@ -199,6 +331,16 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
         if (backpackMenu.isDeathBackpack()) return;
         int left = leftPos + BackpackMenu.UPGRADE_PANEL_X;
         int top = topPos;
+        if (showControls()) {
+            int y = controlsTop();
+            renderPanelBackground(graphics, left, y, BackpackMenu.UPGRADE_PANEL_WIDTH, FILTER_HEIGHT);
+            var samples = menu.automation().filter(selectedChannel).samples();
+            for (int i = 0; i < AutomationFilter.SIZE; i++) {
+                int x = left + 6 + i * 18;
+                graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, x, y + 42, 18, 18);
+                if (samples.get(i) != Items.AIR) graphics.item(new ItemStack(samples.get(i)), x + 1, y + 43);
+            }
+        }
         renderPanelBackground(graphics, left, top,
                 BackpackMenu.UPGRADE_PANEL_WIDTH, UPGRADE_PANEL_HEIGHT);
         int slotStart = left

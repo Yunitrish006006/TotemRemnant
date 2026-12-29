@@ -129,5 +129,15 @@
   "tooltip.totem.backpack.page": "Página %1$s / %2$s",
   "tooltip.totem.backpack.preview_controls": "Rueda para elegir · Clic central para ordenar",
   "tooltip.totem.backpack.fireproof": "La netherita ya resiste el fuego",
-  "tooltip.totem.backpack.overlap": "No se puede combinar con %1$s"
+  "tooltip.totem.backpack.overlap": "No se puede combinar con %1$s",
+  "container.totem.automation.pickup": "Recoger",
+  "container.totem.automation.compaction": "Compactar",
+  "container.totem.automation.next": "Cambiar entre recogida y compresión",
+  "container.totem.automation.on": "Sí",
+  "container.totem.automation.off": "No",
+  "container.totem.automation.matching": "Similares",
+  "container.totem.automation.all": "Todo metal",
+  "container.totem.automation.allow": "Permitidos",
+  "container.totem.automation.deny": "Excluidos",
+  "container.totem.automation.help": "Clic con objeto para elegir el tipo. Clic derecho para borrar. No se consume el objeto."
 }

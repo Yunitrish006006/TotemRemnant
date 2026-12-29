@@ -1,6 +1,10 @@
 package dev.totem.remnant.death;
 
 import dev.totem.remnant.item.BackpackItemHelper;
+import dev.totem.remnant.inventory.AutomationControls;
+import dev.totem.remnant.inventory.BackpackMenu;
+import dev.totem.remnant.upgrade.AutomationFilter.Channel;
+import dev.totem.remnant.upgrade.BackpackMatchingPickup;
 import dev.totem.remnant.registry.RemnantItemRegistration;
 import dev.totem.remnant.upgrade.BackpackUpgradeData;
 import dev.totem.remnant.upgrade.BackpackUpgradeType;
@@ -670,6 +674,79 @@ public final class BackpackUpgradeGameTest {
                             .nonEmptyItemCopyStream().anyMatch(stack -> stack.is(Items.DIAMOND)
                                     && stack.getCount() == 5),
                     "Protected backpack contents were not retained");
+            helper.succeed();
+        } finally {
+            player.discard();
+        }
+    }
+
+    @GameTest(maxTicks = 40)
+    @SuppressWarnings("removal")
+    public void automationSettingsAreIndependentAndServerOwned(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        try {
+            var bag = new ItemStack(RemnantItemRegistration.BACKPACK_STANDARD);
+            install(bag, RemnantItemRegistration.UPGRADE_MATCHING_PICKUP, RemnantItemRegistration.UPGRADE_COMPACTION);
+            player.setItemInHand(InteractionHand.MAIN_HAND, bag);
+            bag.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            var menu = (BackpackMenu) player.containerMenu;
+            int allow = AutomationControls.button(Channel.PICKUP, AutomationControls.CYCLE);
+            int set = AutomationControls.button(Channel.PICKUP, AutomationControls.SET);
+            int toggle = AutomationControls.button(Channel.COMPACTION, AutomationControls.TOGGLE);
+            require(helper, !menu.clickMenuButton(player, 999) && !menu.clickMenuButton(player, set),
+                    "Unknown controls or an empty cursor were accepted");
+            var sample = new ItemStack(Items.RAW_IRON, 7);
+            sample.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Private sample name"));
+            menu.setCarried(sample.copy());
+            require(helper, menu.clickMenuButton(player, allow) && menu.clickMenuButton(player, set)
+                    && menu.clickMenuButton(player, toggle), "Could not configure installed modules");
+            require(helper, ItemStack.matches(menu.getCarried(), sample)
+                    && !bag.get(DataComponents.CUSTOM_DATA).copyTag().toString().contains("Private sample name"),
+                    "Ghost samples consumed an item or copied private metadata");
+            menu.setCarried(ItemStack.EMPTY);
+            var pickup = new ItemStack(Items.RAW_IRON, 2);
+            require(helper, player.getInventory().add(pickup) && pickup.isEmpty()
+                    && menu.storage().getItem(0).getCount() == 2, "Open view missed automatic pickup");
+            menu.storage().setItem(1, new ItemStack(Items.DIRT));
+            require(helper, bag.get(DataComponents.CONTAINER).nonEmptyItemCopyStream().count() == 2
+                    && menu.storage().removeItem(0, 2).getCount() == 2 && menu.storage().removeItem(1, 1).is(Items.DIRT),
+                    "A later edit overwrote the automatic deposit");
+            player.closeContainer();
+            require(helper, !menu.clickMenuButton(player, toggle), "Closed menu changed automation");
+            var incoming = new ItemStack(Items.RAW_IRON, 9);
+            require(helper, BackpackMatchingPickup.deposit(player.getInventory(), incoming) && incoming.isEmpty()
+                    && bag.get(DataComponents.CONTAINER).nonEmptyItemCopyStream().anyMatch(s -> s.is(Items.RAW_IRON)),
+                    "Allow list failed on an empty bag or paused compaction still ran");
+            require(helper, !BackpackMatchingPickup.deposit(player.getInventory(), new ItemStack(Items.RAW_GOLD)),
+                    "Pickup allow list admitted another item");
+            bag.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            menu = (BackpackMenu) player.containerMenu;
+            require(helper, menu.automation().filter(Channel.PICKUP).samples().getFirst() == Items.RAW_IRON
+                    && !menu.automation().filter(Channel.COMPACTION).enabled(), "Settings lost on reopen");
+            require(helper, menu.clickMenuButton(player, allow) && menu.clickMenuButton(player, toggle)
+                    && menu.clickMenuButton(player, AutomationControls.button(Channel.COMPACTION, AutomationControls.CYCLE)),
+                    "Unable to switch pickup to deny and compaction to allow");
+            menu.setCarried(new ItemStack(Items.RAW_GOLD));
+            require(helper, menu.clickMenuButton(player, AutomationControls.button(Channel.COMPACTION, AutomationControls.SET)),
+                    "Could not configure compaction independently");
+            menu.setCarried(ItemStack.EMPTY);
+            player.closeContainer();
+            require(helper, !BackpackMatchingPickup.deposit(player.getInventory(), new ItemStack(Items.RAW_IRON))
+                    && BackpackMatchingPickup.deposit(player.getInventory(), new ItemStack(Items.RAW_GOLD, 9)),
+                    "Pickup deny rule did not exclude exactly raw iron");
+            var contents = bag.get(DataComponents.CONTAINER).nonEmptyItemCopyStream().toList();
+            require(helper, contents.size() == 2 && contents.get(0).is(Items.RAW_IRON)
+                    && contents.get(0).getCount() == 9 && contents.get(1).is(Items.RAW_GOLD_BLOCK),
+                    "Compaction did not respect its independent input list");
+            install(bag, RemnantItemRegistration.UPGRADE_MATCHING_PICKUP);
+            bag.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            menu = (BackpackMenu) player.containerMenu;
+            require(helper, !menu.clickMenuButton(player, toggle)
+                    && menu.clickMenuButton(player, AutomationControls.button(Channel.PICKUP, AutomationControls.CLEAR))
+                    && menu.automation().filter(Channel.PICKUP).samples().getFirst() == Items.AIR,
+                    "Missing upgrade accepted controls or sample would not clear");
+            player.setItemInHand(InteractionHand.MAIN_HAND, bag.copy());
+            require(helper, !menu.clickMenuButton(player, allow), "Replaced backpack accepted stale controls");
             helper.succeed();
         } finally {
             player.discard();

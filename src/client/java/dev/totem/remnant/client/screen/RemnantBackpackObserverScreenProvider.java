@@ -6,6 +6,10 @@ import dev.totem.core.api.v1.client.observer.ObserverScreenHandle;
 import dev.totem.core.api.v1.client.observer.ObserverScreenProvider;
 import dev.totem.core.api.v1.client.observer.ObserverScreenSnapshot;
 import dev.totem.remnant.inventory.BackpackMenu;
+import dev.totem.remnant.inventory.AutomationControls;
+import dev.totem.remnant.upgrade.AutomationFilter.Channel;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
@@ -19,25 +23,75 @@ import java.util.Map;
 
 /** Remnant-owned factory for the production backpack Screen. */
 public final class RemnantBackpackObserverScreenProvider implements ObserverScreenProvider {
+    // Keep the protocol-1 rows/upgrade prefix for existing Observer installations.
+    private static final int VIEW_VERSION = 1;
+    private static final int HEADER = 5;
+
+    private static void clientThread() {
+        if (!Minecraft.getInstance().isSameThread()) throw new IllegalStateException("Backpack Observer requires client thread");
+    }
+
+    private boolean valid(ObserverScreenSnapshot snapshot) {
+        if (!supports(snapshot)) return false;
+        int[] data = snapshot.data();
+        if (data.length != 2 && (data.length != HEADER + AutomationControls.DATA_SIZE
+                || data[2] != VIEW_VERSION || data[3] < 0 || data[3] >= Channel.values().length
+                || data[4] < 0 || data[4] > Math.max(0, data[0] - 6))) return false;
+        boolean death = snapshot.variant().equals("death");
+        return data[0] >= 1 && data[0] <= 12 && (death ? data[1] == 0 : data[1] >= 1 && data[1] <= 4)
+                && snapshot.slots().size() == data[0] * 9 + 36 + (death ? 0 : data[1] + 10);
+    }
+
+    private static ItemStack displayStack(ItemStack source) {
+        if (source.isEmpty()) return ItemStack.EMPTY;
+        // Omit private text, book contents, nested inventory data and custom NBT.
+        var result = new ItemStack(source.getItem(), source.getCount());
+        if (source.has(DataComponents.DYED_COLOR)) result.set(DataComponents.DYED_COLOR, source.get(DataComponents.DYED_COLOR));
+        if (source.isDamaged()) result.setDamageValue(source.getDamageValue());
+        if (source.hasFoil()) result.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        if (source.getItem() instanceof dev.totem.remnant.item.TieredBackpackItem tiered) {
+            int count = tiered.tier().upgradeSlots();
+            dev.totem.remnant.upgrade.BackpackUpgradeData.write(result,
+                    dev.totem.remnant.upgrade.BackpackUpgradeData.read(source, count), count);
+        }
+        return result;
+    }
+
     @Override public String familyId() { return "remnant_backpack"; }
     @Override public int protocolVersion() { return 1; }
     @Override public Set<String> variants() { return Set.of("", "death"); }
 
     @Override public Optional<ObserverScreenSnapshot> capture(Screen candidate, long sequence) {
+        clientThread();
         if (!(candidate instanceof BackpackScreen screen) || screen.totem$isObserverReadOnly()) return Optional.empty();
         BackpackMenu menu = screen.getMenu();
+        int[] data = new int[HEADER + AutomationControls.DATA_SIZE];
+        data[0] = menu.getRowCount();
+        data[1] = menu.upgradeSlotCount();
+        data[2] = VIEW_VERSION;
+        data[3] = screen.selectedChannel().ordinal();
+        data[4] = screen.firstVisibleRow();
+        for (int i = 0; i < AutomationControls.DATA_SIZE; i++) data[i + HEADER] = menu.automation().get(i);
+        String title = menu.isDeathBackpack() ? "container.totem.death_backpack" : "container.totem.backpack." +
+                switch (data[1]) {
+                    case 2 -> "standard";
+                    case 3 -> "advanced";
+                    case 4 -> "netherite";
+                    default -> "basic";
+                };
         return Optional.of(new ObserverScreenSnapshot(familyId(), menu.isDeathBackpack() ? "death" : "", protocolVersion(), sequence,
-                screen.getTitle(), menu.getItems(), new int[]{menu.getRowCount(), menu.upgradeSlotCount()},
-                Map.of(), new byte[0]));
+                Component.translatable(title), menu.getItems().stream().map(RemnantBackpackObserverScreenProvider::displayStack).toList(),
+                data, Map.of(), new byte[0]));
     }
 
     @Override public ObserverScreenHandle create(ObserverScreenContext context, ObserverScreenSnapshot snapshot) {
-        if (!supports(snapshot)) throw new IllegalArgumentException("Incompatible Remnant Observer snapshot");
+        clientThread();
+        if (!valid(snapshot)) throw new IllegalArgumentException("Incompatible Remnant Observer snapshot");
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) throw new IllegalStateException("Observer player is unavailable");
         int[] data = snapshot.data();
-        int rows = data.length > 0 ? Math.clamp(data[0], 1, 12) : 3;
-        int upgradeSlots = data.length > 1 ? Math.clamp(data[1], 0, 4) : 0;
+        int rows = data[0];
+        int upgradeSlots = data[1];
         Inventory detachedInventory = new Inventory(minecraft.player, new EntityEquipment());
         BackpackMenu menu = snapshot.variant().equals("death")
                 ? BackpackMenu.deathClientSide(-1, detachedInventory, rows)
@@ -55,9 +109,10 @@ public final class RemnantBackpackObserverScreenProvider implements ObserverScre
         private Handle(BackpackScreen screen, BackpackMenu menu, ObserverScreenSnapshot initial) {
             this.screen = screen; this.menu = menu; applySnapshot(initial);
         }
-        @Override public Screen screen() { return screen; }
+        @Override public Screen screen() { clientThread(); return screen; }
         @Override public void applySnapshot(ObserverScreenSnapshot snapshot) {
-            if (!RemnantBackpackObserverScreenProvider.this.supports(snapshot)
+            clientThread();
+            if (!valid(snapshot) || snapshot.data()[0] != menu.getRowCount() || snapshot.data()[1] != menu.upgradeSlotCount()
                     || !snapshot.variant().equals(menu.isDeathBackpack() ? "death" : "")
                     || snapshot.sequence() <= sequence) return;
             var items = new ArrayList<ItemStack>(menu.slots.size());
@@ -65,12 +120,19 @@ public final class RemnantBackpackObserverScreenProvider implements ObserverScre
             for (int i = 0; i < menu.slots.size(); i++)
                 items.add(i < remoteSlots.size() ? remoteSlots.get(i).copy() : ItemStack.EMPTY);
             menu.initializeContents((int)Math.min(Integer.MAX_VALUE, snapshot.sequence()), items, menu.getCarried());
+            int[] data = snapshot.data();
+            for (int i = 0; i < AutomationControls.DATA_SIZE; i++)
+                menu.automation().set(i, data.length == 2 ? 0 : data[HEADER + i]);
+            screen.applyObserverView(data.length == 2 ? Channel.PICKUP : Channel.values()[data[3]],
+                    data.length == 2 ? 0 : data[4]);
             sequence = snapshot.sequence();
         }
         @Override public void applyCursor(ObserverRemoteCursor cursor) {
+            clientThread();
             if (cursor.sequence() <= cursorSequence) return;
             cursorSequence = cursor.sequence();
             menu.setCarried(cursor.carriedStack());
+            screen.setRemoteCursor(cursor);
         }
     }
 }
