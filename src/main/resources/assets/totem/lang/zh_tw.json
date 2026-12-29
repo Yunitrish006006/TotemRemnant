@@ -132,7 +132,7 @@
   "tooltip.totem.backpack.overlap": "不能同時安裝%1$s",
   "container.totem.automation.pickup": "收納",
   "container.totem.automation.compaction": "壓縮",
-  "container.totem.automation.next": "切換收納與壓縮設定",
+  "container.totem.automation.next": "切換已安裝的自動化模組",
   "container.totem.automation.on": "啟用",
   "container.totem.automation.off": "暫停",
   "container.totem.automation.matching": "已有同類",
@@ -144,5 +144,16 @@
   "container.totem.layout.help": "搜尋名稱或物品 ID。Alt＋左鍵固定格位，Alt＋右鍵記憶物品。再按一次取消。",
   "container.totem.layout.pin": "固定格・Alt＋左鍵取消",
   "container.totem.layout.memory": "記憶 %1$s・Alt＋右鍵取消",
-  "block.totem.remnant.placed_backpack": "放置的背包"
+  "block.totem.remnant.placed_backpack": "放置的背包",
+  "item.totem.remnant.upgrade_refill": "快捷欄補貨模組",
+  "item.totem.remnant.upgrade_feeding": "自動進食模組",
+  "book.totem.remnant.module_recipes.description.12": "%1$s\n\n每秒從隨身背包補充快捷欄中尚未用完的同款物品。名稱和其他資料必須完全相同。保留空欄，不動固定格。可在背包中設定清單或暫停。",
+  "book.totem.remnant.module_recipes.description.13": "%1$s\n\n飽食度降至 16 或更低，每秒最多吃一份背包裡的普通麵包、蘋果、胡蘿蔔、烤馬鈴薯、熟肉或熟魚。跳過固定格和自訂食物。可篩選或暫停。",
+  "book.totem.remnant.module_recipes.page.12": "%1$s",
+  "book.totem.remnant.module_recipes.page.13": "%1$s",
+  "container.totem.automation.refill": "補貨",
+  "container.totem.automation.feeding": "進食",
+  "container.totem.automation.any": "全部適用品",
+  "book.totem.remnant.packing.page.1": "穿戴與放置\n\n拖到胸甲欄就能背上一般背包。\n\n手持背包，蹲下對方塊按右鍵即可放置。右鍵原地打開，空手蹲下按右鍵收回。放下後其他玩家也能使用。\n\n背包加線和染料可染前袋。只加線可讓前袋恢復包身顏色。",
+  "book.totem.remnant.packing.page.2": "整理與自動化\n\n搜尋名稱或物品 ID 可標出相符格。Alt＋左鍵固定格位，Alt＋右鍵記住種類，再按一次解除。\n\n按右側功能名稱切換自動化模組。每種可獨立暫停、允許或排除物品。拿樣品左鍵設定，右鍵清除，不會消耗樣品。"
 }

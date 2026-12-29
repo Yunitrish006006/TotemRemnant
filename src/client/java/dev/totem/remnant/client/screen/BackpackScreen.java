@@ -231,11 +231,16 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
     }
 
     private Channel otherChannel() {
-        return selectedChannel == Channel.PICKUP ? Channel.COMPACTION : Channel.PICKUP;
+        var channels = Channel.values();
+        for (int offset = 1; offset < channels.length; offset++) {
+            var candidate = channels[(selectedChannel.ordinal() + offset) % channels.length];
+            if (menu.hasUpgrade(candidate.module)) return candidate;
+        }
+        return selectedChannel;
     }
 
     public Channel selectedChannel() {
-        if (!menu.hasUpgrade(selectedChannel.module) && menu.hasUpgrade(otherChannel().module))
+        if (!menu.hasUpgrade(selectedChannel.module))
             selectedChannel = otherChannel();
         return selectedChannel;
     }
@@ -257,15 +262,19 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu>
         modeButton.setVisible(visible);
         if (!visible) return;
         var filter = menu.automation().filter(selectedChannel);
-        boolean both = menu.hasUpgrade(otherChannel().module);
-        var label = automationText(selectedChannel == Channel.PICKUP ? "pickup" : "compaction");
-        channelButton.setMessage(both ? label.copy().append(" >") : label);
-        channelButton.setTooltip(both ? Tooltip.create(automationText("next")) : null);
-        channelButton.active = both && !observerReadOnly;
+        boolean cycle = otherChannel() != selectedChannel;
+        var label = automationText(selectedChannel.name().toLowerCase(java.util.Locale.ROOT));
+        channelButton.setMessage(cycle ? label.copy().append(" >") : label);
+        channelButton.setTooltip(cycle ? Tooltip.create(automationText("next")) : null);
+        channelButton.active = cycle && !observerReadOnly;
         powerButton.active = modeButton.active = !observerReadOnly;
         powerButton.setMessage(automationText(filter.enabled() ? "on" : "off"));
         modeButton.setMessage(automationText(switch (filter.mode()) {
-            case DEFAULT -> selectedChannel == Channel.PICKUP ? "matching" : "all";
+            case DEFAULT -> switch (selectedChannel) {
+                case PICKUP -> "matching";
+                case COMPACTION -> "all";
+                case REFILL, FEEDING -> "any";
+            };
             case ALLOW -> "allow";
             case DENY -> "deny";
         }));

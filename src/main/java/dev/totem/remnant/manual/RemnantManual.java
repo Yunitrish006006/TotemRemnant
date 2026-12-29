@@ -83,10 +83,12 @@ public final class RemnantManual {
         pageKeys.add("book.totem.remnant.dyeing.page.1");
         pageKeys.add("book.totem.remnant.echo_crystallization.page.1");
         pageKeys.add("book.totem.remnant.module_recipes.overview");
-        IntStream.rangeClosed(1, 11).forEach(page -> {
+        IntStream.rangeClosed(1, RemnantManualRecipeSync.MODULE_RECIPE_IDS.size()).forEach(page -> {
             pageKeys.add("book.totem.remnant.module_recipes.description." + page);
             pageKeys.add("book.totem.remnant.module_recipes.page." + page);
         });
+        pageKeys.add("book.totem.remnant.packing.page.1");
+        pageKeys.add("book.totem.remnant.packing.page.2");
         pageKeys.add("book.totem.remnant.death_backpack.page.1");
         pageKeys.add("book.totem.remnant.death_backpack.page.2");
         pageKeys.add("book.totem.remnant.death_backpack.page.3");
@@ -176,7 +178,9 @@ public final class RemnantManual {
                 "item.totem.remnant.upgrade_despawn_protection",
                 "item.totem.remnant.upgrade_void_protection",
                 "item.totem.remnant.upgrade_ender_access",
-                "item.totem.remnant.upgrade_perfect_preservation"
+                "item.totem.remnant.upgrade_perfect_preservation",
+                "item.totem.remnant.upgrade_refill",
+                "item.totem.remnant.upgrade_feeding"
         };
         Map<String, List<Component>> arguments = new LinkedHashMap<>();
         for (int index = 0; index < itemKeys.length; index++) {

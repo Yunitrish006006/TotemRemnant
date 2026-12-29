@@ -12,7 +12,9 @@ public enum BackpackUpgradeType {
     FIRE_PROTECTION,
     DESPAWN_PROTECTION,
     VOID_PROTECTION,
-    PERFECT_PRESERVATION;
+    PERFECT_PRESERVATION,
+    REFILL,
+    FEEDING;
 
     /** Redundant protection is refused in either insertion order. Old saves remain removable. */
     public boolean overlaps(BackpackUpgradeType other) {

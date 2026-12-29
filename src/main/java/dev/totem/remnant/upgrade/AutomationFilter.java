@@ -19,7 +19,9 @@ public record AutomationFilter(boolean enabled, Mode mode, List<Item> samples) {
     public enum Mode { DEFAULT, ALLOW, DENY }
     public enum Channel {
         PICKUP("pickup", BackpackUpgradeType.MATCHING_PICKUP),
-        COMPACTION("compaction", BackpackUpgradeType.COMPACTION);
+        COMPACTION("compaction", BackpackUpgradeType.COMPACTION),
+        REFILL("refill", BackpackUpgradeType.REFILL),
+        FEEDING("feeding", BackpackUpgradeType.FEEDING);
 
         private final String key;
         public final BackpackUpgradeType module;

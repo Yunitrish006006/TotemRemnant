@@ -132,7 +132,7 @@
   "tooltip.totem.backpack.overlap": "%1$s とは併用できません",
   "container.totem.automation.pickup": "回収",
   "container.totem.automation.compaction": "圧縮",
-  "container.totem.automation.next": "回収と圧縮を切り替え",
+  "container.totem.automation.next": "自動化モジュールを切り替え",
   "container.totem.automation.on": "オン",
   "container.totem.automation.off": "オフ",
   "container.totem.automation.matching": "同じ種類",
@@ -144,5 +144,16 @@
   "container.totem.layout.help": "名前か ID で検索。Alt＋左クリックで固定、Alt＋右クリックで記憶。再度押すと解除。",
   "container.totem.layout.pin": "固定・Alt＋左クリックで解除",
   "container.totem.layout.memory": "%1$s・Alt＋右クリックで解除",
-  "block.totem.remnant.placed_backpack": "設置したバックパック"
+  "block.totem.remnant.placed_backpack": "設置したバックパック",
+  "item.totem.remnant.upgrade_refill": "ホットバー補充モジュール",
+  "item.totem.remnant.upgrade_feeding": "自動給餌モジュール",
+  "book.totem.remnant.module_recipes.description.12": "%1$s\n\n毎秒、持ち歩くバッグから同じ名前とデータのアイテムをホットバーに補充。空き枠と固定枠は対象外。フィルターと一時停止に対応。",
+  "book.totem.remnant.module_recipes.description.13": "%1$s\n\n満腹度16以下で毎秒1個までパン、リンゴ、ニンジン、ベイクドポテト、焼いた肉や魚を食べる。固定枠と特別な食品は対象外。フィルターと一時停止に対応。",
+  "book.totem.remnant.module_recipes.page.12": "%1$s",
+  "book.totem.remnant.module_recipes.page.13": "%1$s",
+  "container.totem.automation.refill": "補充",
+  "container.totem.automation.feeding": "給餌",
+  "container.totem.automation.any": "すべて",
+  "book.totem.remnant.packing.page.1": "装備と設置\n\n胸に装備すると背負えます。スニークしながらブロックに使うと設置。右クリックで開き、素手でスニークして右クリックすると回収。他の人も開けます。\n\n糸と染料でポケットを染め、糸だけで元に戻せます。",
+  "book.totem.remnant.packing.page.2": "整理と自動化\n\n名前やIDで検索。Alt＋左クリックで固定、Alt＋右クリックで種類を記憶。もう一度押すと解除。\n\n右の名前で切り替え、個別に一時停止、許可、除外を設定。見本を持って左クリックで登録、右クリックで消去。"
 }

@@ -26,8 +26,11 @@ import java.util.Map;
 /** Remnant-owned factory for the production backpack Screen. */
 public final class RemnantBackpackObserverScreenProvider implements ObserverScreenProvider {
     // Keep the protocol-1 rows/upgrade prefix for existing Observer installations.
-    private static final int VIEW_VERSION = 2;
+    private static final int VIEW_VERSION = 3;
     private static final int HEADER = 5;
+    // Versions 1 and 2 had two channels of eleven integers each.
+    private static final int LEGACY_LAYOUT = HEADER + 22;
+    private static final int LEGACY_SIZE = LEGACY_LAYOUT + BackpackLayout.LIMIT + 4;
     private static final int LAYOUT = HEADER + AutomationControls.DATA_SIZE;
     private static final int MATCHES = LAYOUT + BackpackLayout.LIMIT;
     private static final int SIZE = MATCHES + 4;
@@ -40,15 +43,17 @@ public final class RemnantBackpackObserverScreenProvider implements ObserverScre
         if (!supports(snapshot)) return false;
         int[] data = snapshot.data();
         if (data.length != 2) {
-            if (data.length == LAYOUT && data[2] == 1) {
+            if (data.length == LEGACY_LAYOUT && data[2] == 1) {
                 // Existing senders have no search or layout fields.
-            } else if (data.length == SIZE && data[2] == VIEW_VERSION) {
-                if (data[MATCHES] != 0 && data[MATCHES] != 1) return false;
-                for (int i = LAYOUT; i < MATCHES; i++)
+            } else if (data.length == SIZE && data[2] == VIEW_VERSION
+                    || data.length == LEGACY_SIZE && data[2] == 2) {
+                int matches = data.length - 4;
+                if (data[matches] != 0 && data[matches] != 1) return false;
+                for (int i = matches - BackpackLayout.LIMIT; i < matches; i++)
                     if (data[i] < BackpackLayout.LOCKED || data[i] >= net.minecraft.core.registries.BuiltInRegistries.ITEM.size())
                         return false;
             } else return false;
-            if (data[3] < 0 || data[3] >= Channel.values().length || data[4] < 0
+            if (data[3] < 0 || data[3] >= (data[2] < VIEW_VERSION ? 2 : Channel.values().length) || data[4] < 0
                     || data[4] > Math.max(0, data[0] - 6)) return false;
         }
         boolean death = snapshot.variant().equals("death");
@@ -139,11 +144,13 @@ public final class RemnantBackpackObserverScreenProvider implements ObserverScre
                 items.add(i < remoteSlots.size() ? remoteSlots.get(i).copy() : ItemStack.EMPTY);
             menu.initializeContents((int)Math.min(Integer.MAX_VALUE, snapshot.sequence()), items, menu.getCarried());
             int[] data = snapshot.data();
+            boolean hasLayout = data.length == SIZE || data.length == LEGACY_SIZE;
+            int layout = hasLayout ? data.length - 4 - BackpackLayout.LIMIT : data.length;
             for (int i = 0; i < AutomationControls.DATA_SIZE; i++)
-                menu.automation().set(i, data.length == 2 ? 0 : data[HEADER + i]);
+                menu.automation().set(i, HEADER + i < layout ? data[HEADER + i] : 0);
             for (int i = 0; i < BackpackLayout.LIMIT; i++)
-                menu.layout().setRule(i, data.length == SIZE ? data[LAYOUT + i] : 0);
-            screen.applyMatches(data.length == SIZE ? java.util.Arrays.copyOfRange(data, MATCHES, SIZE) : new int[4]);
+                menu.layout().setRule(i, hasLayout ? data[layout + i] : 0);
+            screen.applyMatches(hasLayout ? java.util.Arrays.copyOfRange(data, data.length - 4, data.length) : new int[4]);
             screen.applyObserverView(data.length == 2 ? Channel.PICKUP : Channel.values()[data[3]],
                     data.length == 2 ? 0 : data[4]);
             sequence = snapshot.sequence();
