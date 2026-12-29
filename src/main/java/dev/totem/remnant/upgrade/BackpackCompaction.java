@@ -37,6 +37,8 @@ public final class BackpackCompaction {
                 || !(backpack.getItem() instanceof dev.totem.remnant.item.TieredBackpackItem)) {
             return false;
         }
+        var filter = AutomationFilter.read(backpack, AutomationFilter.Channel.COMPACTION);
+        if (!filter.enabled()) return false;
         int capacity = BackpackCapacity.configuredSlots(backpack);
         var stored = backpack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
         // Recovery rows remain readable but automation must never rewrite or truncate them.
@@ -45,6 +47,7 @@ public final class BackpackCompaction {
         stored.copyInto(contents);
         boolean changed = false;
         for (Compression compression : COMPRESSIONS) {
+            if (!filter.allows(compression.input())) continue;
             int batches = count(contents, compression.input()) / 9;
             if (batches == 0) continue;
             ItemStack result = recipeResult(level, compression);
@@ -67,12 +70,13 @@ public final class BackpackCompaction {
     /** A compacted stack can stand in for its plain inputs while the recipe chain is valid.
      * The routes are ordered from nuggets to ingots to blocks, so this is a single bounded pass.
      */
-    static boolean matchesCompacted(ServerLevel level, ItemStack incoming, List<ItemStack> contents) {
+    static boolean matchesCompacted(ServerLevel level, ItemStack backpack, ItemStack incoming, List<ItemStack> contents) {
         if (!incoming.getComponentsPatch().isEmpty()) return false;
+        var filter = AutomationFilter.read(backpack, AutomationFilter.Channel.COMPACTION);
         Item material = incoming.getItem();
         for (Compression route : COMPRESSIONS) {
             if (route.input() != material) continue;
-            if (recipeResult(level, route).isEmpty()) return false;
+            if (!filter.allows(material) || recipeResult(level, route).isEmpty()) return false;
             if (contents.stream().anyMatch(stack -> plain(stack, route.output()))) return true;
             material = route.output();
         }

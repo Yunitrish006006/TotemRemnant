@@ -1,5 +1,6 @@
 package dev.totem.remnant.upgrade;
 
+import dev.totem.remnant.inventory.BackpackItemInteraction;
 import dev.totem.remnant.inventory.PortableContainerPolicy;
 import dev.totem.remnant.item.TieredBackpackItem;
 import net.minecraft.core.NonNullList;
@@ -23,16 +24,19 @@ public final class BackpackMatchingPickup {
             ItemStack backpack = inventory.getItem(inventorySlot);
             if (!(backpack.getItem() instanceof TieredBackpackItem)
                     || !BackpackUpgradeData.has(backpack, BackpackUpgradeType.MATCHING_PICKUP)) continue;
+            var filter = AutomationFilter.read(backpack, AutomationFilter.Channel.PICKUP);
+            if (!filter.allows(incoming.getItem())) continue;
             int capacity = BackpackCapacity.configuredSlots(backpack);
             var stored = backpack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
             // Recovery rows remain readable but automation must never rewrite or truncate them.
             if (stored.size() > capacity) continue;
             NonNullList<ItemStack> contents = NonNullList.withSize(capacity, ItemStack.EMPTY);
             stored.copyInto(contents);
-            boolean knownVariant = contents.stream().anyMatch(
+            boolean knownVariant = filter.mode() != AutomationFilter.Mode.DEFAULT
+                    || contents.stream().anyMatch(
                     stack -> ItemStack.isSameItemSameComponents(stack, incoming));
             if (!knownVariant && !(BackpackUpgradeData.has(backpack, BackpackUpgradeType.COMPACTION)
-                    && BackpackCompaction.matchesCompacted(level, incoming, contents))) continue;
+                    && BackpackCompaction.matchesCompacted(level, backpack, incoming, contents))) continue;
 
             int before = incoming.getCount();
             mergeExisting(contents, incoming);
@@ -40,10 +44,12 @@ public final class BackpackMatchingPickup {
             if (incoming.getCount() != before) {
                 backpack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(contents));
                 BackpackCompaction.compactIfEnabled(level, backpack);
-                inventory.setChanged();
             }
         }
-        return incoming.getCount() != originalCount;
+        if (incoming.getCount() == originalCount) return false;
+        inventory.setChanged();
+        BackpackItemInteraction.refreshViews(inventory.player);
+        return true;
     }
 
     private static void mergeExisting(NonNullList<ItemStack> contents, ItemStack incoming) {

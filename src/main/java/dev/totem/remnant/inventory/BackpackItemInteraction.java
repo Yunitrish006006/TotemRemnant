@@ -127,13 +127,13 @@ public final class BackpackItemInteraction {
             bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
             select(bag, -1);
             if (!setter.set(next)) throw new IllegalStateException("Inventory destination rejected transfer");
-            refresh(player);
+            refreshViews(player);
         } catch (RuntimeException error) {
             if (original == null) bag.remove(DataComponents.CONTAINER); else bag.set(DataComponents.CONTAINER, original);
             if (selection == null) bag.remove(RemnantDataComponents.SELECTED_ITEM);
             else bag.set(RemnantDataComponents.SELECTED_ITEM, selection);
             try { setter.set(other); } catch (RuntimeException ignored) { /* Continue restoring all views. */ }
-            refresh(player);
+            refreshViews(player);
         }
     }
 
@@ -160,7 +160,7 @@ public final class BackpackItemInteraction {
         return stack.isEmpty() || (stack.getCount() > 0 && stack.getCount() <= stack.getMaxStackSize());
     }
 
-    private static void refresh(Player player) {
+    public static void refreshViews(Player player) {
         if (player.inventoryMenu instanceof BackpackPanelMenuAccess access)
             access.totem$getBackpackPanel().refreshAfterExternalCommit();
         if (player.containerMenu != player.inventoryMenu && BackpackPanelMenuAccess.supports(player.containerMenu) && player.containerMenu instanceof BackpackPanelMenuAccess access)

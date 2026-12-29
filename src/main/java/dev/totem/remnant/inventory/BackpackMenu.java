@@ -46,6 +46,8 @@ public final class BackpackMenu extends ChestMenu {
     private static final long REJECTION_MESSAGE_COOLDOWN_TICKS = 20L;
 
     private final ItemStack trackedBackpackStack;
+    private final AutomationControls automation;
+    public AutomationControls automation() { return automation; }
     private final BackpackUpgradeInventory upgrades;
     private final Player owner;
     private final CraftingContainer craftingSlots;
@@ -71,6 +73,8 @@ public final class BackpackMenu extends ChestMenu {
     ) {
         super(menuType, containerId, playerInventory, backpackInventory, rows);
         this.trackedBackpackStack = trackedBackpackStack;
+        this.automation = new AutomationControls(trackedBackpackStack);
+        if (upgrades.getContainerSize() > 0) addDataSlots(automation);
         this.upgrades = upgrades;
         this.owner = playerInventory.player;
         this.craftingSlots = new TransientCraftingContainer(this, 3, 3);
@@ -171,8 +175,16 @@ public final class BackpackMenu extends ChestMenu {
             return deathBackpack && player instanceof ServerPlayer serverPlayer
                     && BackpackActions.equip(serverPlayer, this);
         }
-        if (buttonId != ENDER_ACCESS_BUTTON_ID
-                || !(player instanceof ServerPlayer serverPlayer)
+        if (buttonId != ENDER_ACCESS_BUTTON_ID) {
+            if (deathBackpack || !(player instanceof ServerPlayer) || player != owner
+                    || player.containerMenu != this || player.isSpectator() || !player.isAlive()
+                    || trackedBackpackStack.isEmpty() || !upgrades.stillValid(player)
+                    || !stillValid(player) || !automation.change(this, buttonId)) return false;
+            owner.getInventory().setChanged();
+            broadcastChanges();
+            return true;
+        }
+        if (!(player instanceof ServerPlayer serverPlayer)
                 || player != owner
                 || player.containerMenu != this
                 || trackedBackpackStack.isEmpty()

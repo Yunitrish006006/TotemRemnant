@@ -129,5 +129,15 @@
   "tooltip.totem.backpack.page": "%1$s / %2$s ページ",
   "tooltip.totem.backpack.preview_controls": "ホイールで選択・中クリックで整理",
   "tooltip.totem.backpack.fireproof": "ネザライトは耐火性があります",
-  "tooltip.totem.backpack.overlap": "%1$s とは併用できません"
+  "tooltip.totem.backpack.overlap": "%1$s とは併用できません",
+  "container.totem.automation.pickup": "回収",
+  "container.totem.automation.compaction": "圧縮",
+  "container.totem.automation.next": "回収と圧縮を切り替え",
+  "container.totem.automation.on": "オン",
+  "container.totem.automation.off": "オフ",
+  "container.totem.automation.matching": "同じ種類",
+  "container.totem.automation.all": "全ての金属",
+  "container.totem.automation.allow": "許可リスト",
+  "container.totem.automation.deny": "除外リスト",
+  "container.totem.automation.help": "アイテムを持ってクリックで登録、右クリックで解除。アイテムは消費されません。"
 }

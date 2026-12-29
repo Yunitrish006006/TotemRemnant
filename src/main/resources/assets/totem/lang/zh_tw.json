@@ -129,5 +129,15 @@
   "tooltip.totem.backpack.page": "第 %1$s / %2$s 頁",
   "tooltip.totem.backpack.preview_controls": "滾輪選取・中鍵整理",
   "tooltip.totem.backpack.fireproof": "獄髓背包已具備防火效果",
-  "tooltip.totem.backpack.overlap": "不能同時安裝%1$s"
+  "tooltip.totem.backpack.overlap": "不能同時安裝%1$s",
+  "container.totem.automation.pickup": "收納",
+  "container.totem.automation.compaction": "壓縮",
+  "container.totem.automation.next": "切換收納與壓縮設定",
+  "container.totem.automation.on": "啟用",
+  "container.totem.automation.off": "暫停",
+  "container.totem.automation.matching": "已有同類",
+  "container.totem.automation.all": "全部金屬",
+  "container.totem.automation.allow": "只允許清單",
+  "container.totem.automation.deny": "排除清單",
+  "container.totem.automation.help": "持物左鍵設定種類，右鍵清除。物品不會消耗。"
 }
