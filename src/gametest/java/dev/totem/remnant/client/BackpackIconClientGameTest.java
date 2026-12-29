@@ -43,6 +43,10 @@ public final class BackpackIconClientGameTest implements FabricClientGameTest {
                         UPGRADE_PERFECT_PRESERVATION)) {
                     inventory.setItem(slot++, bag(BACKPACK_BASIC, module));
                 }
+                inventory.setItem(1, bag(BACKPACK_BASIC, UPGRADE_REFILL));
+                inventory.setItem(2, bag(BACKPACK_BASIC, UPGRADE_FEEDING));
+                inventory.setItem(3, new ItemStack(UPGRADE_REFILL));
+                inventory.setItem(4, new ItemStack(UPGRADE_FEEDING));
                 inventory.setItem(29, bag(BACKPACK_ADVANCED, UPGRADE_CAPACITY, UPGRADE_CRAFTING, UPGRADE_CAPACITY));
                 inventory.setItem(30, bag(BACKPACK_STANDARD, UPGRADE_CRAFTING, UPGRADE_CAPACITY));
                 inventory.setItem(31, bag(BACKPACK_ADVANCED, UPGRADE_CRAFTING, UPGRADE_CAPACITY, UPGRADE_ENDER_ACCESS));
@@ -62,6 +66,10 @@ public final class BackpackIconClientGameTest implements FabricClientGameTest {
                         throw new AssertionError("Duplicate backpack model at inventory slot " + slot);
                     }
                 }
+                for (int slot = 1; slot <= 4; slot++) {
+                    if (!identities.add(identity(client, client.player.getInventory().getItem(slot))))
+                        throw new AssertionError("Duplicate supply icon in slot " + slot);
+                }
                 var mixed = identity(client, client.player.getInventory().getItem(29));
                 if (!mixed.equals(identity(client, bag(BACKPACK_ADVANCED,
                         UPGRADE_CAPACITY, UPGRADE_CAPACITY, UPGRADE_CRAFTING)))
@@ -80,6 +88,7 @@ public final class BackpackIconClientGameTest implements FabricClientGameTest {
             });
             context.waitForScreen(InventoryScreen.class);
             context.getInput().setCursorPos(15, 15);
+            context.runOnClient(c -> c.gui.toastManager().clear());
             context.waitTicks(10);
             context.takeScreenshot("backpack-icons");
             context.setScreen(() -> null);

@@ -132,7 +132,7 @@
   "tooltip.totem.backpack.overlap": "No se puede combinar con %1$s",
   "container.totem.automation.pickup": "Recoger",
   "container.totem.automation.compaction": "Compactar",
-  "container.totem.automation.next": "Cambiar entre recogida y compresión",
+  "container.totem.automation.next": "Cambiar de mejora automática",
   "container.totem.automation.on": "Sí",
   "container.totem.automation.off": "No",
   "container.totem.automation.matching": "Similares",
@@ -144,5 +144,16 @@
   "container.totem.layout.help": "Busca por nombre o ID. Alt + clic fija una casilla. Alt + clic derecho recuerda un objeto. Repite para quitar.",
   "container.totem.layout.pin": "Fija · Alt + clic para soltar",
   "container.totem.layout.memory": "%1$s · Alt + clic derecho para olvidar",
-  "block.totem.remnant.placed_backpack": "Mochila colocada"
+  "block.totem.remnant.placed_backpack": "Mochila colocada",
+  "item.totem.remnant.upgrade_refill": "Mejora de reposición",
+  "item.totem.remnant.upgrade_feeding": "Mejora de alimentación",
+  "book.totem.remnant.module_recipes.description.12": "%1$s\n\nCada segundo rellena pilas de la barra con objetos idénticos. Omite huecos y casillas fijas. Se puede filtrar o pausar.",
+  "book.totem.remnant.module_recipes.description.13": "%1$s\n\nCon 16 de hambre o menos, come como máximo un pan, una manzana, zanahoria, patata asada, carne o pescado cocinado por segundo. Omite casillas fijas y comida personalizada.",
+  "book.totem.remnant.module_recipes.page.12": "%1$s",
+  "book.totem.remnant.module_recipes.page.13": "%1$s",
+  "container.totem.automation.refill": "Surtir",
+  "container.totem.automation.feeding": "Comer",
+  "container.totem.automation.any": "Admitidos",
+  "book.totem.remnant.packing.page.1": "Equipar y colocar\n\nUsa el hueco del pecho. Agáchate y usa la mochila en un bloque para colocarla. Otros también podrán abrirla. Recógela agachado y con la mano vacía.\n\nHilo y tinte tiñen el bolsillo. Solo hilo quita el tinte.",
+  "book.totem.remnant.packing.page.2": "Organizar\n\nBusca por nombre o ID. Alt + clic fija un hueco. Alt + clic derecho recuerda el objeto. Repite para borrar.\n\nPulsa el nombre para cambiar de mejora. Pausa o filtra cada una. Clic con muestra para fijar, derecho para borrar."
 }

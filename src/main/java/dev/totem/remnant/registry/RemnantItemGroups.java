@@ -54,6 +54,8 @@ public final class RemnantItemGroups {
         output.accept(RemnantItemRegistration.UPGRADE_CRAFTING);
         output.accept(RemnantItemRegistration.UPGRADE_COMPACTION);
         output.accept(RemnantItemRegistration.UPGRADE_MATCHING_PICKUP);
+        output.accept(RemnantItemRegistration.UPGRADE_REFILL);
+        output.accept(RemnantItemRegistration.UPGRADE_FEEDING);
         output.accept(RemnantItemRegistration.UPGRADE_CAPACITY);
         output.accept(RemnantItemRegistration.UPGRADE_SOULBOUND_CHARGE);
         output.accept(RemnantItemRegistration.UPGRADE_ENDER_ACCESS);

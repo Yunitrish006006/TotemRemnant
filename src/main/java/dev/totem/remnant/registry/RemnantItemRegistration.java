@@ -29,6 +29,8 @@ public final class RemnantItemRegistration {
             "remnant/upgrade_crafting", BackpackUpgradeType.CRAFTING);
     public static final Item UPGRADE_COMPACTION = registerUpgrade(
             "remnant/upgrade_compaction", BackpackUpgradeType.COMPACTION);
+    public static final Item UPGRADE_REFILL = registerUpgrade("remnant/upgrade_refill", BackpackUpgradeType.REFILL);
+    public static final Item UPGRADE_FEEDING = registerUpgrade("remnant/upgrade_feeding", BackpackUpgradeType.FEEDING);
     public static final Item UPGRADE_MATCHING_PICKUP = registerUpgrade(
             "remnant/upgrade_matching_pickup", BackpackUpgradeType.MATCHING_PICKUP);
     public static final Item UPGRADE_CAPACITY = registerUpgrade(

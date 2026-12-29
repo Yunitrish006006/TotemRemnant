@@ -132,7 +132,7 @@
   "tooltip.totem.backpack.overlap": "Cannot be combined with %1$s",
   "container.totem.automation.pickup": "Pickup",
   "container.totem.automation.compaction": "Compact",
-  "container.totem.automation.next": "Switch between pickup and compaction",
+  "container.totem.automation.next": "Cycle installed automation upgrades",
   "container.totem.automation.on": "On",
   "container.totem.automation.off": "Off",
   "container.totem.automation.matching": "Matching",
@@ -144,5 +144,16 @@
   "container.totem.layout.help": "Search by name or ID. Alt + left-click pins a slot. Alt + right-click remembers an item. Repeat to clear.",
   "container.totem.layout.pin": "Pinned · Alt + left-click to release",
   "container.totem.layout.memory": "%1$s · Alt + right-click to forget",
-  "block.totem.remnant.placed_backpack": "Placed Backpack"
+  "block.totem.remnant.placed_backpack": "Placed Backpack",
+  "item.totem.remnant.upgrade_refill": "Hotbar Refill Upgrade",
+  "item.totem.remnant.upgrade_feeding": "Feeding Upgrade",
+  "book.totem.remnant.module_recipes.description.12": "%1$s\n\nTops up partial hotbar stacks from the bag once a second. Names and data must match. Skips pinned slots and empty hotbar slots. Set filters or pause in the bag.",
+  "book.totem.remnant.module_recipes.description.13": "%1$s\n\nAt 16 hunger or less, eats up to one plain bread, apple, carrot, baked potato, cooked meat or fish per second. Skips pinned slots and custom food. Set filters or pause in the bag.",
+  "book.totem.remnant.module_recipes.page.12": "%1$s",
+  "book.totem.remnant.module_recipes.page.13": "%1$s",
+  "container.totem.automation.refill": "Refill",
+  "container.totem.automation.feeding": "Feed",
+  "container.totem.automation.any": "Any eligible",
+  "book.totem.remnant.packing.page.1": "Wear and place\n\nEquip a pack in your chest slot. Sneak and use it on a block to place it. Others can open it too. Sneak and use an empty hand to retrieve it.\n\nCraft with string and dye to tint the pocket. String alone resets it.",
+  "book.totem.remnant.packing.page.2": "Organize\n\nSearch by name or ID. Alt + left click pins a slot. Alt + right click remembers an item. Repeat to clear.\n\nClick the upgrade name to switch. Pause, allow or deny items per upgrade. Click with a sample to set it. Right click to clear."
 }

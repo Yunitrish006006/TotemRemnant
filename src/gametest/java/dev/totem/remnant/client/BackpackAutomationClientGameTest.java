@@ -67,8 +67,12 @@ public final class BackpackAutomationClientGameTest implements FabricClientGameT
             click(context, 192, 171);
             context.waitFor(c -> ((BackpackMenu)c.player.containerMenu).automation().filter(Channel.PICKUP)
                     .samples().getFirst() == Items.RAW_IRON);
+            // Ghost slots consume presses before vanilla sees them. Separate the two real slot clicks
+            // so vanilla does not combine them into a double-click collection.
+            context.waitTicks(8);
             click(context, 16, 26);
-            context.waitFor(c -> c.player.containerMenu.getCarried().isEmpty());
+            context.waitFor(c -> c.player.containerMenu.getCarried().isEmpty()
+                    && c.player.containerMenu.getSlot(0).getItem().getCount() == 7);
             context.takeScreenshot("backpack-pickup-allow-list");
             context.runOnClient(c -> {
                 var screen = (BackpackScreen)c.gui.screen();
@@ -148,6 +152,48 @@ public final class BackpackAutomationClientGameTest implements FabricClientGameT
                 handle.screen().onClose();
                 c.setScreenAndShow(null);
                 require(stops.get() == 1 && ClientPacketProbe.sends() == 0, "Observer did not stop exactly once");
+            });
+            world.getServer().runOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                var bag = new ItemStack(RemnantItemRegistration.BACKPACK_ADVANCED);
+                BackpackUpgradeData.write(bag, List.of(
+                        new ItemStack(RemnantItemRegistration.UPGRADE_REFILL),
+                        new ItemStack(RemnantItemRegistration.UPGRADE_FEEDING),
+                        new ItemStack(RemnantItemRegistration.UPGRADE_CRAFTING)), 3);
+                player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.STONE, 4))));
+                player.getInventory().setItem(1, new ItemStack(Items.STONE, 63));
+                player.setItemInHand(InteractionHand.MAIN_HAND, bag);
+                player.inventoryMenu.broadcastFullState();
+                bag.use(player.level(), player, InteractionHand.MAIN_HAND);
+            });
+            context.waitForScreen(BackpackScreen.class);
+            context.waitFor(c -> ((BackpackScreen)c.gui.screen()).selectedChannel() == Channel.REFILL);
+            // Drive the actual end-of-server-tick listener with the pack still open.
+            context.waitFor(c -> c.player.getInventory().getItem(1).getCount() == 64
+                    && c.player.containerMenu.getSlot(0).getItem().getCount() == 3);
+            click(context, 225, 150);
+            context.waitFor(c -> ((BackpackMenu)c.player.containerMenu).automation().filter(Channel.REFILL).mode() == Mode.ALLOW);
+            context.getInput().setCursorPos(15, 15);
+            context.runOnClient(c -> c.gui.toastManager().clear());
+            context.waitTicks(5);
+            context.takeScreenshot("backpack-refill-allow-list");
+            click(context, 203, 133);
+            context.waitFor(c -> ((BackpackScreen)c.gui.screen()).selectedChannel() == Channel.FEEDING);
+            click(context, 255, 133);
+            context.waitFor(c -> !((BackpackMenu)c.player.containerMenu).automation().filter(Channel.FEEDING).enabled());
+            context.getInput().setCursorPos(15, 15);
+            context.runOnClient(c -> c.gui.toastManager().clear());
+            context.waitTicks(5);
+            context.takeScreenshot("backpack-feeding-paused");
+            context.runOnClient(c -> {
+                var snapshot = provider.capture(c.gui.screen(), 5).orElseThrow();
+                var view = provider.create(new ObserverScreenContext(c.player.getUUID(), "Target", () -> {}), snapshot);
+                var projected = (BackpackScreen)view.screen();
+                require(projected.selectedChannel() == Channel.FEEDING
+                        && projected.getMenu().automation().filter(Channel.REFILL).mode() == Mode.ALLOW
+                        && !projected.getMenu().automation().filter(Channel.FEEDING).enabled(), "Supply projection mismatch");
+                c.player.closeContainer();
             });
         }
     }
