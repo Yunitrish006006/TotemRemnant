@@ -419,6 +419,76 @@ public final class BackpackUpgradeGameTest {
     }
 
     @GameTest(maxTicks = 20)
+    public void compactionPreservesNamedAndCustomMetals(GameTestHelper helper) {
+        var bag = new ItemStack(RemnantItemRegistration.BACKPACK_ADVANCED);
+        install(bag, RemnantItemRegistration.UPGRADE_COMPACTION);
+        var named = new ItemStack(Items.IRON_INGOT);
+        named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Souvenir"));
+        var marked = new ItemStack(Items.IRON_INGOT, 9);
+        marked.set(DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(
+                List.of(1f), List.of(), List.of(), List.of()));
+        bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(
+                named, marked, new ItemStack(Items.IRON_INGOT, 8))));
+        var before = bag.copy();
+        require(helper, !BackpackCompaction.compactIfEnabled(helper.getLevel(), bag)
+                && ItemStack.matches(bag, before), "Compaction consumed a custom variant");
+        bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(
+                named, marked, new ItemStack(Items.IRON_INGOT, 9))));
+        require(helper, BackpackCompaction.compactIfEnabled(helper.getLevel(), bag),
+                "Custom stacks prevented compaction of plain material");
+        var after = bag.get(DataComponents.CONTAINER).itemCopies().toList();
+        require(helper, ItemStack.matches(after.get(0), named) && ItemStack.matches(after.get(1), marked)
+                && count(after, Items.IRON_BLOCK) == 1, "Compaction changed protected slots");
+        helper.succeed();
+    }
+
+    @SuppressWarnings("removal")
+    @GameTest(maxTicks = 20)
+    public void pickupFollowsOnlyActivePlainCompactionRoutes(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        try {
+            var bag = new ItemStack(RemnantItemRegistration.BACKPACK_STANDARD);
+            install(bag, RemnantItemRegistration.UPGRADE_MATCHING_PICKUP, RemnantItemRegistration.UPGRADE_COMPACTION);
+            player.getInventory().setItem(0, bag);
+            bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.RAW_IRON, 8))));
+            player.getInventory().add(new ItemStack(Items.RAW_IRON));
+            player.getInventory().add(new ItemStack(Items.RAW_IRON));
+            var stored = bag.get(DataComponents.CONTAINER).itemCopies().toList();
+            require(helper, count(stored, Items.RAW_IRON_BLOCK) == 1 && count(stored, Items.RAW_IRON) == 1
+                    && countPlayerInventory(player, Items.RAW_IRON) == 0, "Pickup stopped after the ninth raw iron");
+            bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.IRON_BLOCK))));
+            player.getInventory().add(new ItemStack(Items.IRON_NUGGET));
+            require(helper, count(bag.get(DataComponents.CONTAINER).itemCopies().toList(), Items.IRON_NUGGET) == 1,
+                    "Missing two-step nugget match");
+            var named = new ItemStack(Items.IRON_INGOT);
+            named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Souvenir"));
+            player.getInventory().add(named.copy());
+            require(helper, countPlayerInventory(player, Items.IRON_INGOT) == 1, "Custom input matched a plain block");
+            var namedBlock = new ItemStack(Items.RAW_GOLD_BLOCK);
+            namedBlock.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Souvenir"));
+            bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(namedBlock)));
+            player.getInventory().add(new ItemStack(Items.RAW_GOLD));
+            require(helper, countPlayerInventory(player, Items.RAW_GOLD) == 1, "Custom output matched a plain input");
+
+            var legacy = new ArrayList<ItemStack>(java.util.Collections.nCopies(19, ItemStack.EMPTY));
+            legacy.set(0, new ItemStack(Items.IRON_BLOCK));
+            legacy.set(18, new ItemStack(Items.RAW_IRON, 9));
+            bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(legacy));
+            var before = bag.copy();
+            player.getInventory().add(new ItemStack(Items.IRON_NUGGET));
+            require(helper, !BackpackCompaction.compactIfEnabled(helper.getLevel(), bag)
+                    && ItemStack.matches(before, bag), "Automation changed an oversized legacy backpack");
+            bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.IRON_BLOCK))));
+            install(bag, RemnantItemRegistration.UPGRADE_MATCHING_PICKUP);
+            player.getInventory().add(new ItemStack(Items.IRON_INGOT));
+            require(helper, countPlayerInventory(player, Items.IRON_INGOT) == 2, "Removed compactor still matched");
+            helper.succeed();
+        } finally {
+            player.discard();
+        }
+    }
+
+    @GameTest(maxTicks = 20)
     public void metalCompactionChainsNuggetsAndIngotsUsingLiveRecipes(GameTestHelper helper) {
         ItemStack backpack = new ItemStack(RemnantItemRegistration.BACKPACK_ADVANCED);
         install(backpack, RemnantItemRegistration.UPGRADE_COMPACTION);

@@ -3,10 +3,10 @@
   "java": 25,
   "minecraft": "26.4",
   "artifact": "totem-remnant-0.2.33.jar",
-  "sha512": "05ed2da00d723f9585e41ca81c79d1b03b1d5656d60bd4fefe79530db35d37f55c82e060a15ac25b0e2b9776a8d3f8aba4c3cca000574d36d99fdebc1ecd29f9",
+  "sha512": "2c49e58ce6212684e5cc694dc77ab146af60c24fc51c62c145405e5249cd88454fe93da947b9bb6a2d04ce33ddd2d1142fcbbcb0bb7c26b53e0370760d4fe519",
   "core_version": "0.7.25",
   "core_source_commit": "b752da8effa78be92c6ce1d1cefef0931ad3f4d3",
   "core_artifact_sha512": "698af3bb2e0d8f8638865cda2d70cfdd8efb858920aeab36ddda9605a5852da020259d721341844ea193eaa4ddbf8db884c4f4221234135acbc0977bbd8815c2",
-  "validation_scope": "Minecraft 26.4 with Java 25. Unit tests, 17 strict sprite checks and production client inventory icon and dyeing GameTests passed locally. PR run 52435220773 passed server GameTests and restart persistence before the artifact check. The updated digest requires exact-source CI.",
-  "independent_review": "Independent review of f8317ad covered tier and upgrade rendering, dyeing, repeated modules, removal and compatibility. No blocking findings. Mixed badge order was checked visually in the inventory screenshot."
+  "validation_scope": "Minecraft 26.4 on Java 25. Local tests, assembly and GameTest compilation passed. Server GameTests covered custom metal protection and matching after compaction. Exact-source CI is required for the final recovery-row guard and restart persistence.",
+  "independent_review": "Independent review of the pickup, compaction and matching-sort changes found no blocker. Added overflow guards and a custom-output negative case after review."
 }
