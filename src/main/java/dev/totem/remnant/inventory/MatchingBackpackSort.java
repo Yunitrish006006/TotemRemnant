@@ -166,10 +166,8 @@ public final class MatchingBackpackSort {
         }
         void prepare(ServerPlayer player) {
             staged.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(contents));
-            // Existing compression only handles plain recipe ingredients. Preserve
-            // orphaned rows and custom component-bearing items verbatim.
-            if (originalContents.size() <= capacity && contents.stream().allMatch(item -> item.isEmpty()
-                    || ItemStack.isSameItemSameComponents(item, new ItemStack(item.getItem())))) {
+            // Compaction filters individual stacks. Leave orphaned rows untouched.
+            if (originalContents.size() <= capacity) {
                 BackpackCompaction.compactIfEnabled(player.level(), staged);
             }
         }

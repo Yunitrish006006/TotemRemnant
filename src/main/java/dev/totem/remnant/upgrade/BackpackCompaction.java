@@ -1,5 +1,6 @@
 package dev.totem.remnant.upgrade;
 
+import dev.totem.remnant.inventory.PortableContainerPolicy;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
@@ -36,13 +37,19 @@ public final class BackpackCompaction {
                 || !(backpack.getItem() instanceof dev.totem.remnant.item.TieredBackpackItem)) {
             return false;
         }
-        NonNullList<ItemStack> contents = NonNullList.withSize(BackpackCapacity.slots(backpack), ItemStack.EMPTY);
-        backpack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(contents);
+        int capacity = BackpackCapacity.configuredSlots(backpack);
+        var stored = backpack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        // Recovery rows remain readable but automation must never rewrite or truncate them.
+        if (stored.size() > capacity) return false;
+        NonNullList<ItemStack> contents = NonNullList.withSize(capacity, ItemStack.EMPTY);
+        stored.copyInto(contents);
         boolean changed = false;
         for (Compression compression : COMPRESSIONS) {
-            while (count(contents, compression.input()) >= 9) {
-                ItemStack result = recipeResult(level, compression);
-                if (result.isEmpty()) break;
+            int batches = count(contents, compression.input()) / 9;
+            if (batches == 0) continue;
+            ItemStack result = recipeResult(level, compression);
+            if (result.isEmpty()) continue;
+            for (int batch = 0; batch < batches; batch++) {
                 NonNullList<ItemStack> compacted = copy(contents);
                 remove(compacted, compression.input(), 9);
                 if (!canInsert(compacted, result)) break;
@@ -57,25 +64,46 @@ public final class BackpackCompaction {
         return changed;
     }
 
+    /** A compacted stack can stand in for its plain inputs while the recipe chain is valid.
+     * The routes are ordered from nuggets to ingots to blocks, so this is a single bounded pass.
+     */
+    static boolean matchesCompacted(ServerLevel level, ItemStack incoming, List<ItemStack> contents) {
+        if (!incoming.getComponentsPatch().isEmpty()) return false;
+        Item material = incoming.getItem();
+        for (Compression route : COMPRESSIONS) {
+            if (route.input() != material) continue;
+            if (recipeResult(level, route).isEmpty()) return false;
+            if (contents.stream().anyMatch(stack -> plain(stack, route.output()))) return true;
+            material = route.output();
+        }
+        return false;
+    }
+
+    private static boolean plain(ItemStack stack, Item item) {
+        return stack.is(item) && stack.getComponentsPatch().isEmpty();
+    }
+
     private static ItemStack recipeResult(ServerLevel level, Compression compression) {
         List<ItemStack> grid = new ArrayList<>(9);
         for (int index = 0; index < 9; index++) grid.add(new ItemStack(compression.input()));
         CraftingInput input = CraftingInput.of(3, 3, grid);
         return level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level)
+                .filter(holder -> holder.value().getRemainingItems(input).stream().allMatch(ItemStack::isEmpty))
                 .map(holder -> holder.value().assemble(input))
-                .filter(stack -> stack.is(compression.output()))
+                .filter(stack -> stack.getCount() == 1 && plain(stack, compression.output())
+                        && PortableContainerPolicy.mayInsertIntoBackpack(level, stack))
                 .orElse(ItemStack.EMPTY);
     }
 
     private static int count(List<ItemStack> contents, Item item) {
-        return contents.stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+        return contents.stream().filter(stack -> plain(stack, item)).mapToInt(ItemStack::getCount).sum();
     }
 
     private static void remove(List<ItemStack> contents, Item item, int amount) {
         int remaining = amount;
         for (int index = 0; index < contents.size() && remaining > 0; index++) {
             ItemStack stack = contents.get(index);
-            if (!stack.is(item)) continue;
+            if (!plain(stack, item)) continue;
             int removed = Math.min(remaining, stack.getCount());
             stack.shrink(removed);
             remaining -= removed;
