@@ -77,7 +77,8 @@ public final class BackpackBadgeModel extends WrapperUnbakedItemModel {
 
         return (state, stack, resolver, display, level, owner, seed) -> {
             base.update(state, stack, resolver, display, level, owner, seed);
-            if (!(stack.getItem() instanceof TieredBackpackItem backpack) || !stack.has(DataComponents.CUSTOM_DATA)) {
+            if (display != net.minecraft.world.item.ItemDisplayContext.GUI
+                    || !(stack.getItem() instanceof TieredBackpackItem backpack) || !stack.has(DataComponents.CUSTOM_DATA)) {
                 return;
             }
             List<ItemStack> slots = BackpackUpgradeData.read(stack, backpack.tier().upgradeSlots());

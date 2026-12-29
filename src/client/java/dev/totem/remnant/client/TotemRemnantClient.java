@@ -13,6 +13,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 public final class TotemRemnantClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        dev.totem.remnant.client.render.BackpackAccentTint.register();
+        dev.totem.remnant.client.render.WornBackpackLayer.register();
         BackpackBadgeModel.register();
         UpgradeHints.register();
         net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback.EVENT.register(component ->

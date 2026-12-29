@@ -24,6 +24,7 @@ class BackpackIconTest {
             String name = tier.name().toLowerCase(Locale.ROOT);
             assertTrue(sprites.add(sprite("backpack_" + name, "layer0", name + "_body")), name);
             assertTrue(sprites.add(sprite("backpack_" + name, "layer1", name)), name);
+            assertTrue(sprites.add(sprite("backpack_" + name, "layer2", name + "_pocket")), name);
         }
         for (int count = 2; count <= 4; count++) {
             String name = "capacity_" + count;
@@ -33,6 +34,42 @@ class BackpackIconTest {
         for (var upgrade : BackpackUpgradeType.values()) {
             String name = "badge_" + upgrade.name().toLowerCase(Locale.ROOT);
             assertTrue(sprites.add(sprite("backpack/" + name, "layer0", name)), name);
+        }
+    }
+
+    @Test
+    void guiKeepsSpritesAndOtherContextsHaveDepth() throws IOException {
+        for (String tier : java.util.List.of("basic", "standard", "advanced", "netherite", "death")) {
+            String item = tier.equals("death") ? "death_backpack" : "backpack_" + tier;
+            var selector = json("items/remnant/" + item).getAsJsonObject("model");
+            assertEquals("minecraft:display_context", selector.get("property").getAsString());
+            var gui = selector.getAsJsonArray("cases").get(0).getAsJsonObject();
+            assertEquals("gui", gui.get("when").getAsString());
+            assertEquals("totem:item/remnant/" + item, gui.getAsJsonObject("model").get("model").getAsString());
+            var mesh = selector.getAsJsonObject("fallback");
+            assertEquals("totem:item/remnant/backpack/pack_" + tier, mesh.get("model").getAsString());
+            if (!tier.equals("death")) {
+                assertEquals(gui.getAsJsonObject("model").get("tints"), mesh.get("tints"));
+                assertEquals("totem:remnant_accent", mesh.getAsJsonArray("tints").get(2)
+                        .getAsJsonObject().get("type").getAsString());
+            }
+            var parts = json("models/item/remnant/backpack/pack_" + tier).getAsJsonArray("elements");
+            assertTrue(parts.size() > 1);
+            for (var part : parts) {
+                var from = part.getAsJsonObject().getAsJsonArray("from");
+                var to = part.getAsJsonObject().getAsJsonArray("to");
+                for (int axis = 0; axis < 3; axis++) {
+                    assertTrue(from.get(axis).getAsFloat() >= 0 && from.get(axis).getAsFloat() < to.get(axis).getAsFloat()
+                            && to.get(axis).getAsFloat() <= 16, tier);
+                }
+            }
+        }
+    }
+
+    private static com.google.gson.JsonObject json(String path) throws IOException {
+        try (var input = BackpackIconTest.class.getResourceAsStream(ASSETS + path + ".json")) {
+            assertNotNull(input, path);
+            return JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
         }
     }
 
