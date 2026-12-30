@@ -2,7 +2,7 @@
 
 TotemRemnant 是 Totem 系列的背包、死亡物品保護與可攜式容器安全模組。
 
-**0.2.33 · Minecraft 26.4**　[下載](https://modrinth.com/mod/totem-remnant/versions) · [本版更新](.github/staging/modrinth-changelog-0.2.33.md) · [背包教學](#一般背包教學) · [擴充模組](#擴充模組) · [死亡回收](#死亡背包)
+**0.2.33 · Minecraft 26.4**　[GitHub Releases](https://github.com/Yunitrish006006/TotemRemnant/releases) · [Modrinth](https://modrinth.com/mod/totem-remnant/versions) · [更新紀錄](CHANGELOG.md) · [背包教學](#一般背包教學) · [擴充模組](#擴充模組) · [死亡回收](#死亡背包)
 
 ## 安裝
 
