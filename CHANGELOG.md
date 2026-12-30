@@ -5,7 +5,7 @@
 - 新增獨立背包格與鞘翅格，可同時穿胸甲。支援背包染色、放置、搜尋、固定物品格、自動補貨與餵食。
 - Wear chest armor, a backpack and elytra together. Dye or place your pack, search its contents, pin slots and configure refill and feeding upgrades.
 
-用戶端與伺服器請使用 Minecraft 26.4、Java 25 以上、Fabric Loader 0.20.1 以上，以及對應 26.4 的 [Fabric API](https://modrinth.com/mod/fabric-api)。建議搭配 [TotemCore 0.7.25](https://github.com/Yunitrish006006/TotemCore/releases/tag/v0.7.25)，相容範圍為 `>=0.7.25 <0.8.0`。將模組 JAR 放進 `mods`，升級時請移除同模組的舊檔。
+用戶端與伺服器請使用 Minecraft 26.4、Java 25 以上、Fabric Loader 0.20.1 以上，以及對應 26.4 的 [Fabric API](https://modrinth.com/mod/fabric-api)。需安裝 TotemCore，建議使用 [0.7.25](https://github.com/Yunitrish006006/TotemCore/releases/tag/v0.7.25)，相容範圍為 `>=0.7.25 <0.8.0`。將模組 JAR 放進 `mods`，升級時請移除同模組的舊檔。
 
 [本版詳細說明](.github/staging/modrinth-changelog-0.2.33.md)
 
